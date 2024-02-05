@@ -5,6 +5,9 @@ vcpkg_from_github(
     SHA512 16f33d65cc7da294b11309f2fa9ab289e5ad8498fe0d1e39d56c47433e425e2703056e3a911b85647414ad40a765af8f0f28372f972560388c13c9438216af54
     PATCHES
         use-vcpkg-asiosdk.patch
+        0001-Add-basic-support-for-iOS-to-portaudio.patch
+        0002-Update-CMakeLists-with-iOS-implementation.patch
+        0003-Fix-renamed-memory-allocation-functions.patch
 )
 
 string(COMPARE EQUAL "${VCPKG_CRT_LINKAGE}" "static" PA_DLL_LINK_WITH_STATIC_RUNTIME)

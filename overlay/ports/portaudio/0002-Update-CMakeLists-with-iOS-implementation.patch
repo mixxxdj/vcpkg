@@ -1,0 +1,65 @@
+From 04d3b69c851694abc98b9c42aea70b7002427279 Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?Daniel=20Sch=C3=BCrmann?= <daschuer@mixxx.org>
+Date: Sun, 20 Dec 2026 21:43:02 +0100
+Subject: [PATCH 2/3] Update CMakeLists with iOS implementation
+
+---
+ CMakeLists.txt | 35 +++++++++++++++++++++++++----------
+ 1 file changed, 25 insertions(+), 10 deletions(-)
+
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index de3ccf9..b2043aa 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -285,14 +285,25 @@ elseif(UNIX)
+ 
+   if(APPLE)
+     set(CMAKE_MACOSX_RPATH 1)
+-    target_sources(portaudio PRIVATE
+-      src/hostapi/coreaudio/pa_mac_core.c
+-      src/hostapi/coreaudio/pa_mac_core_blocking.c
+-      src/hostapi/coreaudio/pa_mac_core_blocking.h
+-      src/hostapi/coreaudio/pa_mac_core_internal.h
+-      src/hostapi/coreaudio/pa_mac_core_utilities.c
+-      src/hostapi/coreaudio/pa_mac_core_utilities.h
+-    )
++    if(IOS)
++      target_sources(portaudio PRIVATE
++        src/hostapi/coreaudio_ios/pa_ios_core.c
++        src/hostapi/coreaudio_ios/pa_ios_core_blocking.c
++        src/hostapi/coreaudio_ios/pa_ios_core_blocking.h
++        src/hostapi/coreaudio_ios/pa_ios_core_internal.h
++        src/hostapi/coreaudio_ios/pa_ios_core_utilities.c
++        src/hostapi/coreaudio_ios/pa_ios_core_utilities.h
++      )
++    else()
++      target_sources(portaudio PRIVATE
++        src/hostapi/coreaudio/pa_mac_core.c
++        src/hostapi/coreaudio/pa_mac_core_blocking.c
++        src/hostapi/coreaudio/pa_mac_core_blocking.h
++        src/hostapi/coreaudio/pa_mac_core_internal.h
++        src/hostapi/coreaudio/pa_mac_core_utilities.c
++        src/hostapi/coreaudio/pa_mac_core_utilities.h
++      )
++    endif()
+     target_include_directories(portaudio PRIVATE src/hostapi/coreaudio)
+     set(PORTAUDIO_PUBLIC_HEADERS "${PORTAUDIO_PUBLIC_HEADERS}" include/pa_mac_core.h)
+ 
+@@ -304,8 +315,12 @@ elseif(UNIX)
+         -Wl,-framework,CoreFoundation
+         -Wl,-framework,CoreServices
+     )
+-    target_compile_definitions(portaudio PUBLIC PA_USE_COREAUDIO=1)
+-    set(PKGCONFIG_CFLAGS "${PKGCONFIG_CFLAGS} -DPA_USE_COREAUDIO=1")
++    if(IOS)
++      target_compile_definitions(portaudio PUBLIC PA_USE_COREAUDIO_IOS=1)
++    else()
++      target_compile_definitions(portaudio PUBLIC PA_USE_COREAUDIO=1)
++      set(PKGCONFIG_CFLAGS "${PKGCONFIG_CFLAGS} -DPA_USE_COREAUDIO=1")
++    endif()
+ 
+     # Use C11 so that we can make use of atomic library and avoid deprecation errors.
+     set_property(TARGET portaudio PROPERTY C_STANDARD 11)
+-- 
+2.43.0
+
