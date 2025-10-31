@@ -8,6 +8,7 @@ vcpkg_from_github(
         0001-Add-basic-support-for-iOS-to-portaudio.patch
         0002-Update-CMakeLists-with-iOS-implementation.patch
         0003-Fix-renamed-memory-allocation-functions.patch
+        0004-Add-Android-OBOE.patch # https://github.com/PortAudio/portaudio/pull/1084
 )
 
 string(COMPARE EQUAL "${VCPKG_CRT_LINKAGE}" "static" PA_DLL_LINK_WITH_STATIC_RUNTIME)
@@ -16,6 +17,14 @@ vcpkg_check_features(OUT_FEATURE_OPTIONS FEATURE_OPTIONS
     FEATURES
         asio PA_USE_ASIO
 )
+
+if(VCPKG_CMAKE_SYSTEM_NAME STREQUAL "Android")
+    set(FEATURE_OPTIONS 
+        ${FEATURE_OPTIONS}
+        -DOBOE_LIBRARIES=${CURRENT_INSTALLED_DIR}/lib/liboboe.a
+        -DOBOE_INCLUDE_DIR=${CURRENT_INSTALLED_DIR}/include/
+    )
+endif()
 
 vcpkg_list(SET options)
 if(VCPKG_TARGET_IS_WINDOWS)
