@@ -54,21 +54,38 @@ jobs:
             developer_dir: /Applications/Xcode_16.4.app/Contents/Developer
             brew_extra: libtool
             check_disk_space: df -h
-          - os: ubuntu-22.04
+          # The Linux buildenvs are built inside a Rocky 8 container on the
+          # current runners, same as the 2.6 buildenv and AppImage jobs. This
+          # keeps the buildenv (and the host tools shipped in it) on the
+          # glibc 2.28 / gcc-toolset floor instead of a runner image that is
+          # already deprecated, and it shares that floor with the android
+          # buildenv whose host tools come from the same x64-linux-release
+          # binary cache.
+          - os: ubuntu-24.04
             deps_name: x64-linux
             vcpkg_path: /home/runner/mixxx-vcpkg
             vcpkg_bootstrap: ./bootstrap-vcpkg.sh
             vcpkg_triplet: x64-linux
             vcpkg_host_triplet: x64-linux
+            container:
+              image: rockylinux:8
+              volumes:
+                - "/:/host"
             check_disk_space: df -h
-          - os: ubuntu-22.04-arm
+            vcpkg_max_concurrency: 2
+          - os: ubuntu-24.04-arm
             deps_name: arm64-linux
             vcpkg_path: /home/runner/mixxx-vcpkg
             vcpkg_bootstrap: ./bootstrap-vcpkg.sh
             vcpkg_triplet: arm64-linux
             vcpkg_host_triplet: arm64-linux
+            container:
+              image: rockylinux:8
+              volumes:
+                - "/:/host"
             check_disk_space: df -h
-          - os: ubuntu-22.04
+            vcpkg_max_concurrency: 2
+          - os: ubuntu-24.04
             deps_name: arm64-android
             vcpkg_path: /home/runner/mixxx-vcpkg
             vcpkg_bootstrap: ./bootstrap-vcpkg.sh
@@ -77,7 +94,12 @@ jobs:
             android_api: 36
             android_version: 36.0.0
             android_ndk: 28.0.13004108
+            container:
+              image: rockylinux:8
+              volumes:
+                - "/:/host"
             check_disk_space: df -h
+            vcpkg_max_concurrency: 2
     env:
       VCPKG_DEFAULT_TRIPLET: ${{ matrix.vcpkg_triplet }}
       VCPKG_DEFAULT_HOST_TRIPLET: ${{ matrix.vcpkg_host_triplet }}
@@ -86,63 +108,106 @@ jobs:
       MIXXX_VERSION: 2.7
     name: ${{ matrix.deps_name }}
     runs-on: ${{ matrix.os }}
+    container: ${{ matrix.container }}
     steps:
     - name: Check out git repository
       uses: actions/checkout@v4
       with:
         path: mixxx-vcpkg
 
-      # The ephemeral space doesn't seem consistent between runs. Sometimes it is available directly on the root (/), sometime on the mount folder (/mnt)
-      # If the ephemeral storage is available under a seperate drive, we bind-mount as thee `vcpkg_path`
-    - name: Move checkout and use the ephemeral storage if available
-      if: runner.os == 'Linux'
+      # The job container writes to the runner's root disk and cannot see the
+      # ephemeral mount. The x64 runner image carries about 15G more preinstalled
+      # toolchains than the arm64 image, and the full 2.7 debug+release build
+      # needs that space; arm64-linux and arm64-android fit without it. The
+      # runner root is mounted at /host, so drop only the large host toolchains
+      # a Rocky 8 container build never executes. Small caches are not worth the
+      # maintenance. Paths are from the ubuntu-24.04 runner image README;
+      # missing paths are ignored.
+    - name: "[Rocky8] Free space on the runner disk"
+      if: matrix.container != null
+      shell: bash
       run: |
-        set -x
-        if [ -d /mnt ]; then
-          mntSpace=$(df --output=avail /mnt | tail -n 1)
-          rootSpace=$(df --output=avail / | tail -n 1)
-          if [ $mntSpace -gt $rootSpace ]; then
-            mkdir ${{ matrix.vcpkg_path }}
-            sudo mount -o bind /mnt ${{ matrix.vcpkg_path }}
-            sudo chown -R `id -u`:`id -g` ${{ matrix.vcpkg_path }}
-            rsync -a ${{ github.workspace }}/mixxx-vcpkg/ ${{ matrix.vcpkg_path }}
-            exit 0
-          fi
-        fi
-        # In case we cannot use the ephemeral disk space because it either doesn't 
-        # exist or is too small, we free as much as possible on the root.
-        sudo rm -rf /home/packer                 # Free up 677M
-        sudo rm -rf /opt/az                      # Free up 649M
-        sudo rm -rf /opt/google                  # Free up 378M
-        sudo rm -rf /opt/hostedtoolcache/CodeQL  # Free up 1.6G
-        sudo rm -rf /opt/hostedtoolcache/go      # Free up 808M
-        sudo rm -rf /opt/hostedtoolcache/node    # Free up 532M
-        sudo rm -rf /opt/hostedtoolcache/PyPy    # Free up 520M
-        sudo rm -rf /opt/hostedtoolcache/Python  # Free up 1.5G
-        sudo rm -rf /opt/microsoft               # Free up 781M
-        sudo rm -rf /opt/pipx                    # Free up 499M
-        sudo rm -rf /usr/lib/google-cloud-sdk    # Free up 957M
-        sudo rm -rf /usr/local/julia1.11.7       # Free up 996M
-        sudo rm -rf /usr/local/share/powershell  # Free up 1.3G
-        sudo rm -rf /usr/share/dotnet            # Free up 3.4G
-        sudo rm -rf /usr/share/swift             # Free up 3.2G
-        sudo rm -rf /usr/local/share/vcpkg       # Size unknown, but obvious duplicate
-        sudo rm -rf /opt/ghc                     # Free up ~2G (Haskell)
-        sudo rm -rf /usr/local/graalvm           # Free up ~1G
-        sudo rm -rf /usr/local/lib/node_modules  # Free up ~500M
-        sudo rm -rf /usr/share/postgresql        # Free up ~1G
-        sudo rm -rf /usr/share/mysql             # Free up ~800M
-        sudo rm -rf /usr/local/lib/php           # Free up ~600M
-        sudo rm -rf /opt/hostedtoolcache/Ruby    # Free up ~300M
-        sudo rm -rf /opt/hostedtoolcache/Rust    # Free up ~700M
-        rsync -a ${{ github.workspace }}/mixxx-vcpkg/ ${{ matrix.vcpkg_path }}
-      
-      # Workaround for issues https://github.com/microsoft/vcpkg/issues/8272  
-      # and https://github.com/actions/checkout/issues/197 
-      # to keep the build path short and work around size limits on the windows runner D: drive 
+          rm -rf /host/opt/hostedtoolcache          # tool caches (~6G)
+          rm -rf /host/usr/local/lib/android       # host Android SDK/NDK (~10G)
+          rm -rf /host/usr/lib/jvm                 # host JDKs (~4G)
+          rm -rf /host/usr/share/dotnet            # .NET SDKs (~3.4G)
+          rm -rf /host/usr/share/swift             # Swift (~3.2G)
+          rm -rf /host/opt/ghc                     # GHC (~2G)
+          rm -rf /host/usr/local/share/powershell  # PowerShell (~1.3G)
+          rm -rf /host/usr/local/julia*            # Julia (~1G)
+          rm -rf /host/usr/local/graalvm           # GraalVM (~1G)
+          df -h /host
+
+      # The Linux buildenvs used to be built on the ubuntu-22.04 runner
+      # images, which GitHub retires in spring 2027. Build them in the same
+      # Rocky 8 container and with the same gcc-toolset-12 as the 2.6
+      # buildenv and AppImage jobs instead: the runtime floor stays glibc
+      # 2.28, and GCC 12 is a stable toolset on Rocky 8, well above the
+      # compiler level Qt and the 2.7 ports require.
+    - name: "[Rocky8] Install dependencies for vcpkg"
+      if: matrix.container != null
+      shell: bash
+      run: |
+          dnf install -y epel-release dnf-plugins-core
+          dnf config-manager --set-enabled powertools
+          # Keep this list in sync with the 2.6 [Rocky8] step. The 2.7-only
+          # additions are autoconf2.7x (gperf 3.3 runs autoreconf),
+          # pulseaudio-libs-devel (the ffmpeg qtmultimedia backend enables
+          # INPUT_pulseaudio, as in 2.6), mesa-libgbm-devel (the 2.7 Ubuntu
+          # list installs libgbm-dev) and binutils (readelf for the floor
+          # audit; the base image ships it too).
+          dnf install -y gcc-toolset-12 libatomic cmake ninja-build git curl unzip tar perl \
+            rsync openssh-clients mono-complete binutils \
+            perl-IPC-Cmd perl-Data-Dumper perl-Text-Template perl-Time-HiRes perl-Test-Harness \
+            autoconf autoconf-archive autoconf2.7x automake bison flex nasm pkgconfig \
+            python39 python39-jinja2 alsa-lib-devel pulseaudio-libs-devel \
+            mesa-libEGL-devel mesa-libGL-devel mesa-libgbm-devel \
+            mesa-libGLU-devel libdrm-devel libSM-devel libudev-devel \
+            libX11-devel libxcb-devel xcb-util-devel xcb-util-image-devel \
+            xcb-util-keysyms-devel xcb-util-renderutil-devel xcb-util-wm-devel \
+            xcb-util-cursor-devel libXi-devel libXrandr-devel libXrender-devel \
+            libxkbcommon-devel libxkbcommon-x11-devel libtool libtool-ltdl-devel \
+            gettext gettext-devel \
+            glibc-devel kernel-headers
+          # gperf 3.3 (and possibly other 2.7 ports) regenerate their build
+          # system with autoreconf, which needs autoconf >= 2.70. Rocky 8
+          # ships 2.69, but EPEL provides 2.71 side-by-side as
+          # /usr/bin/autoconf27 etc. Shadow the system commands through
+          # /usr/local/bin, which precedes /usr/bin on the PATH.
+          for tool in autoconf autoheader autom4te autoreconf autoscan autoupdate ifnames; do
+            [ -x "/usr/bin/${tool}27" ] || continue
+            ln -sf "/usr/bin/${tool}27" "/usr/local/bin/${tool}"
+          done
+          # RHEL 8's default python3 (3.6) is too old for meson; use python39.
+          alternatives --set python3 /usr/bin/python3.9
+          source /opt/rh/gcc-toolset-12/enable
+          echo "PATH=${PATH}" >> "${GITHUB_ENV}"
+          echo "LD_LIBRARY_PATH=${LD_LIBRARY_PATH}" >> "${GITHUB_ENV}"
+          # vcpkg's compiler probe re-roots the PATH entries through the
+          # installed prefix, then falls back to /usr/bin/cc, which on this
+          # image is the system GCC 8; the image ships no /usr/bin/c++, so C++
+          # already lands on the toolset. Point /usr/bin/cc at the toolset so
+          # C and C++ are both GCC 12 (pipewire 1.6.7 does not compile with
+          # GCC 8, and mixing the two compilers breaks libffi's aarch64
+          # atomics). Cross builds (android) get their compiler from the NDK
+          # toolchain and are unaffected.
+          ln -sfn "$(command -v gcc)" /usr/bin/cc
+          # The container has no /home/runner directory; the vcpkg_path
+          # used by the later steps lives there.
+          mkdir -p /home/runner
+          # The binary cache needs the nuget client. Keep the real assembly on
+          # the PATH, as the 2.7 host jobs do: vcpkg detects the .NET assembly
+          # and runs it through mono. A shell wrapper instead breaks the client
+          # detection; the 2.6 container should adopt this when it is synced.
+          curl -fsSL -o /usr/local/bin/nuget https://dist.nuget.org/win-x86-commandline/v7.9.0/nuget.exe
+          chmod +x /usr/local/bin/nuget
+
+      # Workaround for issues https://github.com/microsoft/vcpkg/issues/8272
+      # and https://github.com/actions/checkout/issues/197
+      # to keep the build path short and work around size limits on the windows runner D: drive
     - name: Move checkout
-      if: runner.os != 'Linux'
-      run: cmake -E copy_directory ${{ github.workspace }}/mixxx-vcpkg ${{ matrix.vcpkg_path }}
+      shell: bash
+      run: cmake -E copy_directory "$GITHUB_WORKSPACE/mixxx-vcpkg" "${{ matrix.vcpkg_path }}"
 
     - name: "Work around actions/runner-images#9966"
       if: matrix.os == 'macos-15-intel'
@@ -159,45 +224,6 @@ jobs:
           brew update-if-needed && brew install automake nasm autoconf-archive nuget ${{ matrix.brew_extra }}
           sudo xcode-select --switch "$DEVELOPER_DIR"
           xcrun --show-sdk-version
-
-    - name: "[Ubuntu] Install dependencies for nuget & vcpkg"
-      if: runner.os == 'Linux'
-      run: |
-          # Install all dependencies needed for the host (x64-linux-release). 
-          # Most of them are related to Qt-related ports build also include some build essentials as well as the Android SDK manager
-          sudo apt-get update && \
-          sudo apt-get install -y \
-            '^libxcb.*-dev' \
-            autoconf \
-            autoconf-archive \
-            automake \
-            bison \
-            flex \
-            mono-complete \
-            libasound2-dev \
-            libegl1-mesa-dev \
-            libgl1-mesa-dev \
-            libdrm-dev \
-            libgbm-dev \
-            libghc-resolv-dev \
-            libglu1-mesa-dev \
-            libltdl-dev \
-            libsm-dev \
-            libudev-dev \
-            libx11-xcb-dev \
-            libxi-dev \
-            libxkbcommon-dev \
-            libxkbcommon-x11-dev \
-            libxrandr-dev \
-            libxrender-dev \
-            linux-libc-dev \
-            nasm \
-            pkg-config \
-            python3-jinja2
-          # Install NuGET
-          sudo curl -o /usr/local/bin/nuget https://dist.nuget.org/win-x86-commandline/v7.9.0/nuget.exe
-          sudo chmod +x /usr/local/bin/nuget
-          echo "VCPKG_MAX_CONCURRENCY=3" >> "${GITHUB_ENV}"
 
     - name: "Authenticate to GitHub Packages (readwrite)"
       if: github.event_name == 'push' && github.repository_owner == 'mixxxdj'
@@ -222,7 +248,10 @@ jobs:
     - name: Read sha_short
       id: vars
       shell: bash
-      run: echo "sha_short=$(git rev-parse --short HEAD)" >> $GITHUB_OUTPUT
+      # The Rocky 8 container has no git when actions/checkout runs, so the
+      # checkout falls back to a source archive without .git; use the event
+      # SHA instead (same as the 2.6 workflow).
+      run: echo "sha_short=${GITHUB_SHA::7}" >> $GITHUB_OUTPUT
       working-directory: ${{ matrix.vcpkg_path }}
 
     - name: Bootstrap vcpkg
@@ -231,42 +260,62 @@ jobs:
 
     - name: "[android] Install Android SDK"
       if: startsWith(matrix.deps_name, 'arm64-android')
+      shell: bash
       run: |
-          # ubuntu-22.04 ships no google-android-cmdline-tools deb (that is a
-          # 24.04+ convenience), but the standard runner image already carries
-          # the SDK baked by actions/runner-images at /usr/local/lib/android/sdk.
-          # Reuse it and install our exact pins on top, keeping the android
-          # buildenv on the same ubuntu-22.04 floor as the linux ones.
-          sdk_root=/usr/local/lib/android/sdk
+          # The Rocky 8 container has no runner-provided SDK, so fetch the
+          # official command line tools and install our exact pins with
+          # sdkmanager, the same flow actions/runner-images uses. The android
+          # host tools then share the container floor with the linux buildenvs.
+          # qtbase takes the SDK from the ANDROID_HOME environment, so export
+          # both names the ports may look up. sdkmanager and the Qt Gradle
+          # build need a JDK; the ubuntu runner images provide one, the
+          # container does not, and javac is required.
+          dnf install -y java-17-openjdk-devel
+          sdk_root=/usr/lib/android-sdk
+          mkdir -p "${sdk_root}/cmdline-tools"
+          curl -fsSL -o /tmp/commandlinetools.zip \
+            https://dl.google.com/android/repository/commandlinetools-linux-13114758_latest.zip
+          unzip -q /tmp/commandlinetools.zip -d "${sdk_root}/cmdline-tools"
+          mv "${sdk_root}/cmdline-tools/cmdline-tools" "${sdk_root}/cmdline-tools/latest"
           sdkmanager="${sdk_root}/cmdline-tools/latest/bin/sdkmanager"
+          JAVA_HOME="$(dirname "$(dirname "$(readlink -f "$(command -v java)")")")"
+          export JAVA_HOME
+          echo "JAVA_HOME=${JAVA_HOME}" >> "${GITHUB_ENV}"
           printf 'y\n%.0s' {1..32} > /tmp/android-licenses.txt
-          sudo "${sdkmanager}" --licenses < /tmp/android-licenses.txt
-          sudo "${sdkmanager}" --install "platforms;android-${{ matrix.android_api }}" "platform-tools" "build-tools;${{ matrix.android_version }}" "ndk;${{ matrix.android_ndk }}" < /tmp/android-licenses.txt
+          "${sdkmanager}" --licenses < /tmp/android-licenses.txt
+          "${sdkmanager}" --install "platforms;android-${{ matrix.android_api }}" "platform-tools" "build-tools;${{ matrix.android_version }}" "ndk;${{ matrix.android_ndk }}" < /tmp/android-licenses.txt
           echo "ANDROID_SDK_ROOT=${sdk_root}" >> "${GITHUB_ENV}"
           echo "ANDROID_HOME=${sdk_root}" >> "${GITHUB_ENV}"
           echo "ANDROID_NDK_HOME=${sdk_root}/ndk/${{ matrix.android_ndk }}" >> "${GITHUB_ENV}"
-          sudo "${sdkmanager}" --list_installed
-
-    - name: "[ubuntu/android] Free up APT cachd"
-      if: runner.os == 'Linux'
-      run: sudo apt-get autoremove -y && sudo apt-get clean
+          "${sdkmanager}" --list_installed
 
     - name: Check available disk space
       run: ${{ matrix.check_disk_space }}
+
+    # Cap the per-port build parallelism (drives the CMake/ninja -j value).
+    # qtdeclarative's debug build exhausts the memory of the Linux runners at
+    # the default core count (OOM, exit 137); -j2 keeps peak memory in check.
+    # Only set for matrix entries that opt in (vcpkg_max_concurrency), so the
+    # other platforms keep their default parallelism.
+    - name: Set vcpkg concurrency cap
+      if: matrix.vcpkg_max_concurrency
+      shell: bash
+      run: echo "VCPKG_MAX_CONCURRENCY=${{ matrix.vcpkg_max_concurrency }}" >> "${GITHUB_ENV}"
 
     - name: Build packages
       run: ./vcpkg install --vcpkg-root=${{ matrix.vcpkg_path }} --clean-after-build --recurse --feature-flags="-compilertracking,manifests,registries,versions" --x-abi-tools-use-exact-versions
       working-directory: ${{ matrix.vcpkg_path }}
       
 
-    # The buildenvs are built on the ubuntu-22.04 floor the AppImage jobs rely
-    # on. Host tools restored from the NuGet binary cache may have been built on
-    # a newer host and need a newer glibc or libstdc++; verify them against this
-    # host's own libc/libstdc++/libgcc_s before the archive is exported, so the
+    # The buildenvs are built on the Rocky 8 (glibc 2.28) floor the AppImage
+    # jobs rely on. Host tools restored from the NuGet binary cache may have
+    # been built on a newer host and need a newer glibc or libstdc++; verify
+    # them against this host's own libc/libstdc++/libgcc_s (the gcc-toolset
+    # runtime is on LD_LIBRARY_PATH) before the archive is exported, so the
     # published buildenv always runs on the floor. The audited directory is the
     # host triplet's (only == target triplet for the native linux buildenvs).
     - name: Audit host tools against the build host ABI floor
-      if: matrix.os == 'ubuntu-22.04' || matrix.os == 'ubuntu-22.04-arm'
+      if: matrix.container != null
       shell: bash
       working-directory: ${{ matrix.vcpkg_path }}
       run: bash .github/check_buildenv_floor.sh "vcpkg_installed/${{ matrix.vcpkg_host_triplet }}/tools"
