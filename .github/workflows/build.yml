@@ -302,6 +302,13 @@ jobs:
       shell: bash
       run: echo "VCPKG_MAX_CONCURRENCY=${{ matrix.vcpkg_max_concurrency }}" >> "${GITHUB_ENV}"
 
+    - name: "Temporarily disable the binary cache"
+      # TEMPORARY: validate the container build against a cold cache. Remove
+      # this commit after the NuGet feed has been purged.
+      if: matrix.container != null
+      shell: bash
+      run: echo "VCPKG_BINARY_SOURCES=clear" >> "${GITHUB_ENV}"
+
     - name: Build packages
       run: ./vcpkg install --vcpkg-root=${{ matrix.vcpkg_path }} --clean-after-build --recurse --feature-flags="-compilertracking,manifests,registries,versions" --x-abi-tools-use-exact-versions
       working-directory: ${{ matrix.vcpkg_path }}
