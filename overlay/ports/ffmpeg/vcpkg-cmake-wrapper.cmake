@@ -274,6 +274,13 @@ if(@WITH_AAC@)
   find_package(fdk-aac CONFIG)
     list(APPEND FFMPEG_LIBRARIES FDK-AAC::fdk-aac)
   if(vcpkg_no_avcodec_target AND TARGET FFmpeg::avcodec)
+    # Without the he arm64-android job fails to link Qt Multimedia’s FFmpeg plugin because
+    # its link command includes an unresolved -lfdk-aac alongside the resolved FDK-AAC library.
+    get_target_property(avcodec_links FFmpeg::avcodec INTERFACE_LINK_LIBRARIES)
+    if(avcodec_links)
+      list(REMOVE_ITEM avcodec_links fdk-aac)
+      set_target_properties(FFmpeg::avcodec PROPERTIES INTERFACE_LINK_LIBRARIES "${avcodec_links}")
+    endif()
     target_link_libraries(FFmpeg::avcodec INTERFACE FDK-AAC::fdk-aac)
   endif()
 endif()
