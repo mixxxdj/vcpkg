@@ -4,33 +4,28 @@
 #   - dynamic CRT: intel_thread, static CRT: sequential
 
 set(VCPKG_POLICY_EMPTY_PACKAGE enabled)
-
-# https://registrationcenter-download.intel.com/akdlm/IRC_NAS/307bccae-8631-4712-8999-02a8abf51994/intel-onemkl-2025.2.0.630_offline.exe # windows
-# https://registrationcenter-download.intel.com/akdlm/IRC_NAS/47c7d946-fca1-441a-b0df-b094e3f045ea/intel-onemkl-2025.2.0.629_offline.sh # linux
+# https://registrationcenter-download.intel.com/akdlm/IRC_NAS/4cf78d70-c895-48d2-8b8c-c45d28672aa0/intel-onemkl-2026.2.1.14_offline.exe # windows
+# https://registrationcenter-download.intel.com/akdlm/IRC_NAS/1c5e2581-850f-464c-8a24-2a195656b067/intel-onemkl-2026.2.1.13_offline.sh # linux
 set(sha "")
-set(mkl_version 2025.2.0)
-set(mkl_short_version 2025.2)
+set(mkl_version 2026.2.1)
+set(mkl_openmp_version 2026.2.0)
+set(mkl_short_version 2026.2)
 if(NOT VCPKG_TARGET_ARCHITECTURE STREQUAL "x64")
   # nop
 elseif(VCPKG_TARGET_IS_WINDOWS)
-  set(filename intel-onemkl-2025.2.0.630_offline.exe)
-  set(magic_number 307bccae-8631-4712-8999-02a8abf51994)
-  set(sha 13d6c1ab943d2a3a16ee29be995215ef14eb469215c24633d9fdff1f0e1b3e78225ed92780b9a20d90812160da5a4969e16f0e9df36df45389c4fab4b5ecac3d)
+  set(filename intel-onemkl-2026.2.1.14_offline.exe)
+  set(magic_number 4cf78d70-c895-48d2-8b8c-c45d28672aa0)
+  set(sha 0775d1956e6224445da70f0f72be74e6bdd6d14e101fe29a7eaf033ce3443269161523e282b1fab22e243db2845841042841e4da2b2640abd02896a527489e48)
   set(package_infix "win")
   set(package_libdir "lib")
   set(runtime_dir "bin")
 elseif(VCPKG_TARGET_IS_LINUX)
-  set(filename intel-onemkl-2025.2.0.629_offline.sh)
-  set(magic_number 47c7d946-fca1-441a-b0df-b094e3f045ea)
-  set(sha 60e0b86b2e63da1becb527db0d912d19e2a664671e1e6cf54ac6fad35ced3bb791e490d4b7d1a555231a0b553a32652d1c6c41869222c88f30e17fee5c436cd3)
+  set(filename intel-onemkl-2026.2.1.13_offline.sh)
+  set(magic_number 1c5e2581-850f-464c-8a24-2a195656b067)
+  set(sha b367bb683c45dd6e8305d46d0ff2043a68c6fb02fba6d3cecd4cc0c4432fd19b36a34faaf881d257dd05de7d172f91015fcf2b4b9a16d8612d68e0b79195d9b0)
   set(package_infix "lin")
   set(package_libdir "lib")
   set(runtime_dir "lib")
-endif()
-
-if(NOT sha)
-  message(WARNING "${PORT} is empty for ${TARGET_TRIPLET}.")
-  return()
 endif()
 
 vcpkg_download_distfile(installer_path
@@ -66,12 +61,12 @@ file(MAKE_DIRECTORY "${extract_1_dir}")
 
 file(MAKE_DIRECTORY "${CURRENT_PACKAGES_DIR}/lib/pkgconfig")
 
-message(STATUS "Warning: This port is still a work on progress. 
+message(STATUS "Warning: This port is still a work on progress.
   E.g. it is not correctly filtering the libraries in accordance with
   VCPKG_LIBRARY_LINKAGE. It is using the default threading (Intel OpenMP)
   which is known to segfault when used together with GNU OpenMP.
 ")
-  
+
 message(STATUS "Extracting offline installer")
 
 if(VCPKG_TARGET_IS_WINDOWS)
@@ -115,7 +110,7 @@ vcpkg_execute_required_process(
     WORKING_DIRECTORY "${extract_1_dir}"
     LOGNAME "extract-${TARGET_TRIPLET}-${packstem}"
 )
-file(GLOB package_path "${extract_0_dir}/packages/intel.oneapi.${package_infix}.openmp,v=${mkl_version}+*")
+file(GLOB package_path "${extract_0_dir}/packages/intel.oneapi.${package_infix}.openmp,v=${mkl_openmp_version}+*")
 cmake_path(GET package_path STEM LAST_ONLY packstem)
 message(STATUS "Extracting ${packstem}")
 vcpkg_execute_required_process(
@@ -182,7 +177,7 @@ if(VCPKG_LIBRARY_LINKAGE STREQUAL "static")
   vcpkg_replace_string("${CURRENT_PACKAGES_DIR}/share/mkl/MKLConfig.cmake" "set(LIB_EXT \".so\")" "set(LIB_EXT \".a\")")
 endif()
 #TODO: Hardcode settings from portfile in config.cmake
-#TODO: Give lapack/blas information about the correct BLA_VENDOR depending on settings. 
+#TODO: Give lapack/blas information about the correct BLA_VENDOR depending on settings.
 
 file(INSTALL "${mkl_dir}/licensing" DESTINATION "${CURRENT_PACKAGES_DIR}/share/${PORT}")
 file(GLOB package_path "${extract_0_dir}/packages/intel.oneapi.${package_infix}.mkl.product,v=${mkl_version}+*")

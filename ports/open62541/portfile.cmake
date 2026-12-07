@@ -2,15 +2,12 @@ vcpkg_from_github(
     OUT_SOURCE_PATH SOURCE_PATH
     REPO open62541/open62541
     REF "v${VERSION}"
-    SHA512 8471e97cbcdcddae7bac5350bec56527c35018a5cbe75474544edf212424529987dd5f74479d6274911db7aaeac355bcf911fe9fdd170b0cc54de70f8aa3549e
+    SHA512 6dad9bd25bc9b8dbc69f5bbc2a71afadd1f1bb5e8c1effc3aad6ef6edc2f4896c28fae274522c0933346f8f21ab4b1d1d1208ec6996c260618487dd93a7bae2f
     HEAD_REF master
-    PATCHES
-      android.patch
 )
 
 # disable docs
 vcpkg_replace_string("${SOURCE_PATH}/CMakeLists.txt" "add_subdirectory(doc)" "")
-vcpkg_replace_string("${SOURCE_PATH}/CMakeLists.txt" "include(linting_target)" "")
 
 # do not enable LTO by default
 vcpkg_replace_string("${SOURCE_PATH}/CMakeLists.txt" "set(CMAKE_INTERPROCEDURAL_OPTIMIZATION ON)" "")
@@ -55,7 +52,6 @@ vcpkg_cmake_configure(
         ${FEATURE_OPTIONS}
         ${OPEN62541_ENCRYPTION_OPTIONS}
         ${OPEN62541_MULTITHREADING_OPTIONS}
-        "-DOPEN62541_VERSION=v${VERSION}"
         -DUA_ENABLE_DEBUG_SANITIZER=OFF
         -DUA_MSVC_FORCE_STATIC_CRT=OFF
         -DCMAKE_DISABLE_FIND_PACKAGE_Git=ON
@@ -73,6 +69,14 @@ file(REMOVE_RECURSE
 )
 
 vcpkg_install_copyright(
+    COMMENT [[
+PCG and base64 reference Apache-2.0 and BSD terms without including the full texts.
+libc_time only names musl's MIT license; parse_num includes MIT terms but no copyright holder.
+The OPC Foundation schema is installed and also generates the library's standard data types.
+]]
     FILE_LIST
         "${SOURCE_PATH}/LICENSE"
+        "${SOURCE_PATH}/LICENSE-CC0"
+        "${SOURCE_PATH}/deps/README.md"
+        "${SOURCE_PATH}/tools/schema/Opc.Ua.Types.bsd"
 )

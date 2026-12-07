@@ -232,6 +232,8 @@ jobs:
     - name: "[android] Install Android SDK"
       if: startsWith(matrix.deps_name, 'arm64-android')
       run: |
+          echo "JAVA_HOME=${JAVA_HOME_17_X64}" >> "${GITHUB_ENV}"
+          echo "${JAVA_HOME_17_X64}/bin" >> "${GITHUB_PATH}"
           # ubuntu-22.04 ships no google-android-cmdline-tools deb (that is a
           # 24.04+ convenience), but the standard runner image already carries
           # the SDK baked by actions/runner-images at /usr/local/lib/android/sdk.
