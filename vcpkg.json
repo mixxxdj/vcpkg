@@ -54,7 +54,7 @@
       "features": [
         "fedora-ffmpeg-free-safe",
         "ffmpeg"
-      ]      
+      ]
     },
     "fftw3",
     "gtest",
@@ -81,15 +81,29 @@
     "libopusenc",
     "libsndfile",
     "libusb",
-    "libvorbis",    
+    "libvorbis",
     "lilv",
     "mp3lame",
     "ms-gsl",
+    {
+      "name": "onnxruntime",
+      "platform": "!windows & !linux & !osx & !ios"
+    },
+    {
+      "name": "onnxruntime",
+      "features": [ "webgpu" ],
+      "platform": "linux"
+    },
+    {
+      "name": "onnxruntime",
+      "features": [ "coreml" ],
+      "platform": "osx | ios"
+    },
     "opus",
     "opusfile",
     {
       "name": "portaudio",
-      "features": ["asio"]
+      "features": [ "asio" ]
     },
     {
       "name": "pipewire",
