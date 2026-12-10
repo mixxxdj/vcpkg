@@ -1,0 +1,47 @@
+diff --git a/src/multimediatestlib/udmabuftestutils.cpp b/src/multimediatestlib/udmabuftestutils.cpp
+index d71405f..a49e2b5 100644
+--- a/src/multimediatestlib/udmabuftestutils.cpp
++++ b/src/multimediatestlib/udmabuftestutils.cpp
+@@ -12,7 +12,12 @@
+ 
+ #include <fcntl.h>
+ #include <linux/memfd.h>
+-#include <linux/udmabuf.h>
++#if __has_include(<linux/udmabuf.h>)
++#  include <linux/udmabuf.h>
++#  define HAVE_UDMABUF 1
++#else
++#  define HAVE_UDMABUF 0
++#endif
+ #include <sys/mman.h>
+ #include <unistd.h>
+ 
+@@ -43,6 +48,7 @@ QUniqueFileDescriptorHandle createUdmabufTestMemfd(const QByteArray &data, quint
+ 
+ QUniqueFileDescriptorHandle createUdmabufFd(const QUniqueFileDescriptorHandle &memFd, quint64 size)
+ {
++#if HAVE_UDMABUF
+     QUniqueFileDescriptorHandle device{
+         ::open("/dev/udmabuf", O_RDWR),
+     };
+@@ -60,11 +66,20 @@ QUniqueFileDescriptorHandle createUdmabufFd(const QUniqueFileDescriptorHandle &m
+         QtMultimediaPrivate::qt_safe_ioctl(device.get(), UDMABUF_CREATE, &create),
+     };
+     return dmabufFd;
++#else
++    Q_UNUSED(memFd);
++    Q_UNUSED(size);
++    return {};
++#endif
+ }
+ 
+ bool canUseUdmabuf()
+ {
++#if HAVE_UDMABUF
+     return ::access("/dev/udmabuf", R_OK | W_OK) == 0;
++#else
++    return false;
++#endif
+ }
+ 
+ QT_END_NAMESPACE
