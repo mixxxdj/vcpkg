@@ -151,8 +151,33 @@ jobs:
           brew unlink $formula
           brew link --overwrite $formula
         done
-       
-  
+
+    - name: Free disk space on macOS ARM64
+      if: matrix.deps_name == 'arm64-osx'
+      shell: bash
+      run: |
+        df -h /
+        test -d "$DEVELOPER_DIR"
+        for xcode in \
+          /Applications/Xcode_16.app \
+          /Applications/Xcode_16.1.app \
+          /Applications/Xcode_16.2.app \
+          /Applications/Xcode_16.3.app \
+          /Applications/Xcode_26.0.1.app \
+          /Applications/Xcode_26.1.1.app \
+          /Applications/Xcode_26.2.app \
+          /Applications/Xcode_26.3.app; do
+          if [ -d "$xcode" ] && [ ! -L "$xcode" ]; then
+            if [ "$xcode/Contents/Developer" -ef "$DEVELOPER_DIR" ]; then
+              echo "Refusing to remove selected Xcode: $xcode" >&2
+              exit 1
+            fi
+            du -sh "$xcode"
+            sudo rm -rf -- "$xcode"
+          fi
+        done
+        df -h /
+
     - name: "[macOS] Install dependencies for nuget & vcpkg"
       if: runner.os == 'macOS'
       run: |
@@ -259,7 +284,7 @@ jobs:
     - name: Build packages
       run: ./vcpkg install --vcpkg-root=${{ matrix.vcpkg_path }} --clean-after-build --recurse --feature-flags="-compilertracking,manifests,registries,versions" --x-abi-tools-use-exact-versions
       working-directory: ${{ matrix.vcpkg_path }}
-      
+
 
     # The buildenvs are built on the ubuntu-22.04 floor the AppImage jobs rely
     # on. Host tools restored from the NuGet binary cache may have been built on
