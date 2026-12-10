@@ -1,0 +1,56 @@
+diff --git a/src/common-lib/utilities.cpp b/src/common-lib/utilities.cpp
+index 880db26..b766860 100644
+--- a/src/common-lib/utilities.cpp
++++ b/src/common-lib/utilities.cpp
+@@ -25,6 +25,9 @@
+ #if defined(Q_OS_LINUX)
+ #  include <sys/syscall.h>
+ #  include <sys/statfs.h>
++#  ifndef SYS_pidfd_open
++#    define SYS_pidfd_open 434
++#  endif
+ #endif
+ #if defined(Q_OS_WIN)
+ #  include <windows.h>
+diff --git a/src/plugins/bubblewrap-container-plugin/bubblewrapcontainer.cpp b/src/plugins/bubblewrap-container-plugin/bubblewrapcontainer.cpp
+index 20d2835..3c7db4d 100644
+--- a/src/plugins/bubblewrap-container-plugin/bubblewrapcontainer.cpp
++++ b/src/plugins/bubblewrap-container-plugin/bubblewrapcontainer.cpp
+@@ -18,6 +18,9 @@
+ 
+ #if defined(Q_OS_LINUX)
+ #  include <sys/syscall.h>
++#  ifndef SYS_pidfd_open
++#    define SYS_pidfd_open 434
++#  endif
+ #endif
+ 
+ #include <unistd.h>
+diff --git a/src/systemui-lib/container/processcontainer.cpp b/src/systemui-lib/container/processcontainer.cpp
+index 99f4a8c..7663f74 100644
+--- a/src/systemui-lib/container/processcontainer.cpp
++++ b/src/systemui-lib/container/processcontainer.cpp
+@@ -27,6 +27,9 @@
+ #endif
+ #if defined(Q_OS_LINUX)
+ #  include <sys/syscall.h>
++#  ifndef SYS_pidfd_open
++#    define SYS_pidfd_open 434
++#  endif
+ #endif
+ 
+ using namespace Qt::StringLiterals;
+diff --git a/src/systemui-lib/runtime/abstractruntime.cpp b/src/systemui-lib/runtime/abstractruntime.cpp
+index 69b7610..695879a 100644
+--- a/src/systemui-lib/runtime/abstractruntime.cpp
++++ b/src/systemui-lib/runtime/abstractruntime.cpp
+@@ -10,6 +10,9 @@
+ #if defined(Q_OS_LINUX)
+ #  include <sys/stat.h>
+ #  include <sys/syscall.h>
++#  ifndef SYS_pidfd_open
++#    define SYS_pidfd_open 434
++#  endif
+ #  include <unistd.h>
+ #endif
+ 
