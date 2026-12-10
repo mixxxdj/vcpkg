@@ -1,0 +1,19 @@
+diff --git a/src/multimediatestlib/CMakeLists.txt b/src/multimediatestlib/CMakeLists.txt
+index 68d48a1..8c5d685 100644
+--- a/src/multimediatestlib/CMakeLists.txt
++++ b/src/multimediatestlib/CMakeLists.txt
+@@ -36,7 +36,13 @@ qt_internal_add_module(MultimediaTestLibPrivate
+     QT_LICENSE_ID QT_COMMERCIAL_OR_GPL3
+ )
+ 
+-qt_internal_extend_target(MultimediaTestLibPrivate CONDITION LINUX
++if(LINUX)
++    include(CheckIncludeFileCXX)
++    check_include_file_cxx(linux/udmabuf.h HAVE_LINUX_UDMABUF_H)
++endif()
++
++qt_internal_extend_target(MultimediaTestLibPrivate
++    CONDITION LINUX AND HAVE_LINUX_UDMABUF_H
+     SOURCES
+         udmabuftestutils_p.h udmabuftestutils.cpp
+ )
