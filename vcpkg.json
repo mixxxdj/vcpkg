@@ -85,6 +85,15 @@
     "lilv",
     "mp3lame",
     "ms-gsl",
+    {
+      "name": "onnxruntime",
+      "platform": "!windows"
+    },
+    {
+      "name": "onnxruntime",
+      "features": ["coreml"],
+      "platform": "osx"
+    },
     "opus",
     "opusfile",
     {
