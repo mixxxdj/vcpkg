@@ -33,24 +33,24 @@ jobs:
             deps_name: x64-osx
             vcpkg_path: /Users/runner/mixxx-vcpkg
             vcpkg_bootstrap: ./bootstrap-vcpkg.sh
-            vcpkg_triplet: x64-osx-min1100
-            vcpkg_host_triplet: x64-osx-min1100
+            vcpkg_triplet: x64-osx
+            vcpkg_host_triplet: x64-osx
             developer_dir: /Applications/Xcode_16.4.app/Contents/Developer
             check_disk_space: df -h
           - os: macos-15-intel
             deps_name: arm64-osx-cross
             vcpkg_path: /Users/runner/mixxx-vcpkg
             vcpkg_bootstrap: ./bootstrap-vcpkg.sh
-            vcpkg_triplet: arm64-osx-min1100
-            vcpkg_host_triplet: x64-osx-min1100-release
+            vcpkg_triplet: arm64-osx
+            vcpkg_host_triplet: x64-osx-release
             developer_dir: /Applications/Xcode_16.4.app/Contents/Developer
             check_disk_space: df -h
           - os: macos-15
             deps_name: arm64-osx
             vcpkg_path: /Users/runner/mixxx-vcpkg
             vcpkg_bootstrap: ./bootstrap-vcpkg.sh
-            vcpkg_triplet: arm64-osx-min1100
-            vcpkg_host_triplet: arm64-osx-min1100
+            vcpkg_triplet: arm64-osx
+            vcpkg_host_triplet: arm64-osx
             developer_dir: /Applications/Xcode_16.4.app/Contents/Developer
             brew_extra: libtool
             check_disk_space: df -h
@@ -151,12 +151,89 @@ jobs:
           brew unlink $formula
           brew link --overwrite $formula
         done
-       
-  
-    - name: "[macOS] Install dependencies for nuget & vcpkg"
-      if: runner.os == 'macOS'
+
+    - name: Free disk space on macOS ARM64
+      if: matrix.deps_name == 'arm64-osx'
+      shell: bash
+      run: |
+        df -h /
+        test -d "$DEVELOPER_DIR"
+        for xcode in \
+          /Applications/Xcode_16.app \
+          /Applications/Xcode_16.1.app \
+          /Applications/Xcode_16.2.app \
+          /Applications/Xcode_16.3.app \
+          /Applications/Xcode_26.0.1.app \
+          /Applications/Xcode_26.1.1.app \
+          /Applications/Xcode_26.2.app \
+          /Applications/Xcode_26.3.app; do
+          if [ -d "$xcode" ] && [ ! -L "$xcode" ]; then
+            if [ "$xcode/Contents/Developer" -ef "$DEVELOPER_DIR" ]; then
+              echo "Refusing to remove selected Xcode: $xcode" >&2
+              exit 1
+            fi
+            du -sh "$xcode"
+            sudo rm -rf -- "$xcode"
+          fi
+        done
+        df -h /
+
+    - name: "[macOS x64] Install pinned bottles for nuget & vcpkg"
+      if: matrix.os == 'macos-15-intel'
+      shell: bash
+      env:
+        HOMEBREW_NO_AUTO_UPDATE: 1
+        HOMEBREW_NO_INSTALL_FROM_API: 1
+        HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: 1
+      run: |
+          test "$(brew --prefix)" = /usr/local
+          test "$(uname -m)" = x86_64
+          # This homebrew-core revision contains the requested bottle versions and rebuilds.
+          core_commit=0dc5b117d8f555db496a35bf750f3af9718c99d6
+          core_dir="$(brew --repository homebrew/core)"
+          mkdir -p "$(dirname "$core_dir")"
+          temp_dir="$(mktemp -d "$(dirname "$core_dir")/.vcpkg-core.XXXXXXXX")"
+          core_saved=0
+          core_active=0
+          cleanup_core() {
+            if [ "$core_active" = 1 ]; then
+              mv "$core_dir" "$temp_dir/pinned" || return 1
+            fi
+            if [ "$core_saved" = 1 ]; then
+              mv "$temp_dir/original" "$core_dir" || return 1
+            fi
+            rm -rf -- "$temp_dir/pinned"
+            rmdir "$temp_dir"
+          }
+          trap 'status=$?; cleanup_core || exit 1; exit "$status"' EXIT
+          mkdir "$temp_dir/pinned"
+          git -C "$temp_dir/pinned" init -q
+          git -C "$temp_dir/pinned" remote add origin https://github.com/Homebrew/homebrew-core.git
+          git -C "$temp_dir/pinned" fetch --depth=1 origin "$core_commit"
+          git -C "$temp_dir/pinned" checkout --detach "$core_commit"
+          # Keep the runner's checkout, including any local changes, intact.
+          if [ -e "$core_dir" ] || [ -L "$core_dir" ]; then
+            mv "$core_dir" "$temp_dir/original"
+            core_saved=1
+          fi
+          mv "$temp_dir/pinned" "$core_dir"
+          core_active=1
+          installed_formulae="$(brew list --formula -1)"
+          for formula in nuget mono automake nasm autoconf-archive; do
+            if grep -Fxq "$formula" <<< "$installed_formulae"; then
+              brew uninstall --force --ignore-dependencies "$formula"
+            fi
+          done
+          brew install --force-bottle automake nasm autoconf-archive mono nuget
+
+    - name: "[macOS ARM64] Install dependencies for nuget & vcpkg"
+      if: matrix.deps_name == 'arm64-osx'
       run: |
           brew update-if-needed && brew install automake nasm autoconf-archive nuget ${{ matrix.brew_extra }}
+
+    - name: "[macOS] Select Xcode"
+      if: runner.os == 'macOS'
+      run: |
           sudo xcode-select --switch "$DEVELOPER_DIR"
           xcrun --show-sdk-version
 
@@ -259,7 +336,7 @@ jobs:
     - name: Build packages
       run: ./vcpkg install --vcpkg-root=${{ matrix.vcpkg_path }} --clean-after-build --recurse --feature-flags="-compilertracking,manifests,registries,versions" --x-abi-tools-use-exact-versions
       working-directory: ${{ matrix.vcpkg_path }}
-      
+
 
     # The buildenvs are built on the ubuntu-22.04 floor the AppImage jobs rely
     # on. Host tools restored from the NuGet binary cache may have been built on
