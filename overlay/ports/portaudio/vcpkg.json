@@ -1,39 +1,15 @@
 {
   "name": "portaudio",
-  "version-date": "2023-04-04",
-  "port-version": 1,
+  "version": "19.7",
+  "port-version": 9,
   "description": "PortAudio Portable Cross-platform Audio I/O API PortAudio is a free, cross-platform, open-source, audio I/O library.  It lets you write simple audio programs in 'C' or C++ that will compile and run on many platforms including Windows, Macintosh OS X, and Unix (OSS/ALSA). It is intended to promote the exchange of audio software between developers on different platforms. Many applications use PortAudio for Audio I/O.",
-  "homepage": "https://app.assembla.com/spaces/portaudio/wiki",
+  "homepage": "https://www.portaudio.com",
   "license": "MIT",
   "supports": "!uwp",
-  "default-features": [ "jack" ],
-  "features": {
-    "jack": {
-      "description": "Build with support for the JACK Audio Connection Kit host API.",
-      "dependencies": [
-        "jack2",
-        {
-          "name": "tre",
-          "platform": "windows | mingw"
-        },
-        {
-          "name": "pthreads",
-          "platform": "windows"
-        }
-      ]
-    },
-    "asio": {
-      "description": "Build with support for ASIO host API on Windows or MinGW. This automatically downloads the ASIO SDK from Steinberg. Review the ASIO SDK license for details https://www.steinberg.net/en/company/developers.html"
-    }
-  },
   "dependencies": [
     {
-      "name": "alsa",
-      "platform": "linux | android"
-    },
-    {
-      "name": "oboe",
-      "platform": "android"
+      "name": "jack2",
+      "platform": "!ios & !osx & !windows"
     },
     {
       "name": "vcpkg-cmake",
@@ -43,5 +19,13 @@
       "name": "vcpkg-cmake-config",
       "host": true
     }
-  ]
+  ],
+  "features": {
+    "asio": {
+      "description": "Enable support for Steinberg Audio Stream Input/Output (ASIO)",
+      "dependencies": [
+        "asiosdk"
+      ]
+    }
+  }
 }
