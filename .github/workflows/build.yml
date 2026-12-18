@@ -55,13 +55,13 @@ jobs:
             brew_extra: libtool
             check_disk_space: df -h
           # The Linux buildenvs are built inside a Rocky 8 container on the
-          # current runners, same as the 2.6 buildenv and AppImage jobs. This
+          # current runners, matching the 2.6 container and glibc floor. This
           # keeps the buildenv (and the host tools shipped in it) on the
           # glibc 2.28 / gcc-toolset floor instead of a runner image that is
           # already deprecated, and it shares that floor with the android
           # buildenv whose host tools come from the same x64-linux-release
           # binary cache.
-          - os: ubuntu-24.04
+          - os: ubuntu-26.04
             deps_name: x64-linux
             vcpkg_path: /home/runner/mixxx-vcpkg
             vcpkg_bootstrap: ./bootstrap-vcpkg.sh
@@ -73,7 +73,7 @@ jobs:
                 - "/:/host"
             check_disk_space: df -h
             vcpkg_max_concurrency: 2
-          - os: ubuntu-24.04-arm
+          - os: ubuntu-26.04-arm
             deps_name: arm64-linux
             vcpkg_path: /home/runner/mixxx-vcpkg
             vcpkg_bootstrap: ./bootstrap-vcpkg.sh
@@ -85,7 +85,7 @@ jobs:
                 - "/:/host"
             check_disk_space: df -h
             vcpkg_max_concurrency: 2
-          - os: ubuntu-24.04
+          - os: ubuntu-26.04
             deps_name: arm64-android
             vcpkg_path: /home/runner/mixxx-vcpkg
             vcpkg_bootstrap: ./bootstrap-vcpkg.sh
@@ -121,7 +121,7 @@ jobs:
       # needs that space; arm64-linux and arm64-android fit without it. The
       # runner root is mounted at /host, so drop only the large host toolchains
       # a Rocky 8 container build never executes. Small caches are not worth the
-      # maintenance. Paths are from the ubuntu-24.04 runner image README;
+      # maintenance. Paths are from the ubuntu-26.04 runner image README;
       # missing paths are ignored.
     - name: "[Rocky8] Free space on the runner disk"
       if: matrix.container != null
@@ -140,10 +140,8 @@ jobs:
 
       # The Linux buildenvs used to be built on the ubuntu-22.04 runner
       # images, which GitHub retires in spring 2027. Build them in the same
-      # Rocky 8 container and with the same gcc-toolset-12 as the 2.6
-      # buildenv and AppImage jobs instead: the runtime floor stays glibc
-      # 2.28, and GCC 12 is a stable toolset on Rocky 8, well above the
-      # compiler level Qt and the 2.7 ports require.
+      # Rocky 8 container and with gcc-toolset-15 instead: the runtime floor
+      # stays glibc 2.28.
     - name: "[Rocky8] Install dependencies for vcpkg"
       if: matrix.container != null
       shell: bash
@@ -157,7 +155,7 @@ jobs:
           # INPUT_pulseaudio, as in 2.6), mesa-libgbm-devel (the 2.7 Ubuntu
           # list installs libgbm-dev) and binutils (readelf for the floor
           # audit; the base image ships it too).
-          dnf install -y gcc-toolset-12 libatomic cmake ninja-build git curl unzip tar perl \
+          dnf install -y gcc-toolset-15 libatomic cmake ninja-build git curl unzip tar perl \
             rsync openssh-clients mono-complete binutils \
             perl-IPC-Cmd perl-Data-Dumper perl-Text-Template perl-Time-HiRes perl-Test-Harness \
             autoconf autoconf-archive autoconf2.7x automake bison flex nasm pkgconfig \
@@ -182,14 +180,14 @@ jobs:
           # RHEL 8's default python3 (3.6) is too old for meson; the upstream
           # vcpkg-tool-meson requires Python >= 3.10, so use python3.11.
           alternatives --set python3 /usr/bin/python3.11
-          source /opt/rh/gcc-toolset-12/enable
+          source /opt/rh/gcc-toolset-15/enable
           echo "PATH=${PATH}" >> "${GITHUB_ENV}"
           echo "LD_LIBRARY_PATH=${LD_LIBRARY_PATH}" >> "${GITHUB_ENV}"
           # vcpkg's compiler probe re-roots the PATH entries through the
           # installed prefix, then falls back to /usr/bin/cc, which on this
           # image is the system GCC 8; the image ships no /usr/bin/c++, so C++
           # already lands on the toolset. Point /usr/bin/cc at the toolset so
-          # C and C++ are both GCC 12 (pipewire 1.6.7 does not compile with
+          # C and C++ are both GCC 15 (pipewire 1.6.7 does not compile with
           # GCC 8, and mixing the two compilers breaks libffi's aarch64
           # atomics). Cross builds (android) get their compiler from the NDK
           # toolchain and are unaffected.
