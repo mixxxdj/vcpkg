@@ -1,11 +1,9 @@
 vcpkg_from_github(
     OUT_SOURCE_PATH SOURCE_PATH
     REPO PortAudio/portaudio
-    REF 147dd722548358763a8b649b3e4b41dfffbcfbb6
-    SHA512 0f56e5f5b004f51915f29771b8fc1fe886f1fef5d65ab5ea1db43f43c49917476b9eec14b36aa54d3e9fb4d8bdf61e68c79624d00b7e548d4c493395a758233a
+    REF 628552cae0e9fefc3d035cc86ad93fa7574928cf
+    SHA512 16f33d65cc7da294b11309f2fa9ab289e5ad8498fe0d1e39d56c47433e425e2703056e3a911b85647414ad40a765af8f0f28372f972560388c13c9438216af54
     PATCHES
-        jack.diff
-        fix-guid-linker-errors.patch
         use-vcpkg-asiosdk.patch
 )
 
