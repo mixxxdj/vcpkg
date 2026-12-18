@@ -23,6 +23,7 @@
   "features": {
     "asio": {
       "description": "Enable support for Steinberg Audio Stream Input/Output (ASIO)",
+      "supports": "windows",
       "dependencies": [
         "asiosdk"
       ]
