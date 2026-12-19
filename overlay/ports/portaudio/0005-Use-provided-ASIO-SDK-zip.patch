@@ -1,0 +1,27 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 6d4bf46..9e963d1 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -196,12 +196,16 @@ if(WIN32)
+       if(NOT ASIO_SDK_ZIP_PATH)
+         set(ASIO_SDK_ZIP_PATH "${CMAKE_CURRENT_BINARY_DIR}/asiosdk.zip")
+       endif()
+-      message(STATUS "Downloading ASIO SDK... ${ASIO_SDK_ZIP_PATH}")
+-      file(DOWNLOAD "https://www.steinberg.net/asiosdk"
+-        "${ASIO_SDK_ZIP_PATH}"
+-        STATUS ASIO_DOWNLOAD_STATUS
+-        SHOW_PROGRESS
+-      )
++      if(EXISTS "${ASIO_SDK_ZIP_PATH}")
++        set(ASIO_DOWNLOAD_STATUS 0)
++      else()
++        message(STATUS "Downloading ASIO SDK... ${ASIO_SDK_ZIP_PATH}")
++        file(DOWNLOAD "https://www.steinberg.net/asiosdk"
++          "${ASIO_SDK_ZIP_PATH}"
++          STATUS ASIO_DOWNLOAD_STATUS
++          SHOW_PROGRESS
++        )
++      endif()
+       if("${ASIO_DOWNLOAD_STATUS}" EQUAL 0)
+         find_package(ASIO)
+       else()
