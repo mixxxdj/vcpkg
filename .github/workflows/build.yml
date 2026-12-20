@@ -44,7 +44,6 @@ jobs:
             vcpkg_triplet: arm64-osx
             vcpkg_host_triplet: arm64-osx
             developer_dir: /Applications/Xcode_16.4.app/Contents/Developer
-            brew_extra: libtool
             check_disk_space: df -h
           - os: ubuntu-22.04
             deps_name: x64-linux
@@ -136,14 +135,6 @@ jobs:
       if: runner.os != 'Linux'
       run: cmake -E copy_directory ${{ github.workspace }}/mixxx-vcpkg ${{ matrix.vcpkg_path }}
 
-    - name: "Work around actions/runner-images#9966"
-      if: matrix.os == 'macos-15-intel'
-      run: |
-        brew list -1 | grep python@ | while read formula; do
-          brew unlink $formula
-          brew link --overwrite $formula
-        done
-
     - name: Free disk space on macOS ARM64
       if: matrix.deps_name == 'arm64-osx'
       shell: bash
@@ -170,12 +161,17 @@ jobs:
         done
         df -h /
 
-    - name: "[macOS] Install dependencies for nuget & vcpkg"
+    - name: "[macOS] Select Xcode"
       if: runner.os == 'macOS'
       run: |
-          brew update-if-needed && brew install automake nasm autoconf-archive nuget ${{ matrix.brew_extra }}
           sudo xcode-select --switch "$DEVELOPER_DIR"
           xcrun --show-sdk-version
+
+    - name: "[macOS] Install build tools, Mono and NuGet"
+      if: runner.os == 'macOS'
+      shell: bash
+      working-directory: ${{ matrix.vcpkg_path }}
+      run: bash .github/install_macos_tools.sh
 
     - name: "[Ubuntu] Install dependencies for nuget & vcpkg"
       if: runner.os == 'Linux'
@@ -222,6 +218,7 @@ jobs:
       run: |
         NUGET="nuget"
         if [ "$RUNNER_OS" = "Linux" ]; then NUGET="mono /usr/local/bin/nuget"; fi
+        if [ "$RUNNER_OS" = "macOS" ]; then NUGET="mono ${{ runner.temp }}/macos-tools/bin/nuget"; fi
         $NUGET sources add -Name "mixxx-github-packages" -Source "https://nuget.pkg.github.com/mixxxdj/index.json" -UserName "${{ github.repository_owner }}" -Password "${{ secrets.GITHUB_TOKEN }}" -StorePasswordInClearText
         $NUGET setapikey "${{ secrets.GITHUB_TOKEN }}" -Source "mixxx-github-packages"
         echo "VCPKG_BINARY_SOURCES=clear;nuget,mixxx-github-packages,readwrite;" >> "${GITHUB_ENV}"
@@ -232,6 +229,7 @@ jobs:
       run: |
         NUGET="nuget"
         if [ "$RUNNER_OS" = "Linux" ]; then NUGET="mono /usr/local/bin/nuget"; fi
+        if [ "$RUNNER_OS" = "macOS" ]; then NUGET="mono ${{ runner.temp }}/macos-tools/bin/nuget"; fi
         $NUGET sources add -Name "mixxx-github-packages" -Source "https://nuget.pkg.github.com/mixxxdj/index.json" -UserName "${{ github.repository_owner }}" -Password "${{ secrets.GITHUB_TOKEN }}" -StorePasswordInClearText
         $NUGET setapikey "${{ secrets.GITHUB_TOKEN }}" -Source "mixxx-github-packages"
         echo "VCPKG_BINARY_SOURCES=clear;nuget,mixxx-github-packages,read;" >> "${GITHUB_ENV}"   
