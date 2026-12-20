@@ -1,39 +1,49 @@
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index 122fe93..b66ebe4 100644
+index 427e9e1..f2b050c 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -144,26 +144,21 @@ IF(WIN32)
+@@ -196,39 +196,8 @@ if(WIN32)
  
-   SET(PA_LIBRARY_DEPENDENCIES ${PA_LIBRARY_DEPENDENCIES} winmm)
- 
--  # Try to find ASIO SDK (assumes that portaudio and asiosdk folders are side-by-side, see
--  # http://www.portaudio.com/trac/wiki/TutorialDir/Compile/WindowsASIOMSVC)
--  FIND_PACKAGE(ASIOSDK)
--  IF(ASIOSDK_FOUND)
--    OPTION(PA_USE_ASIO "Enable support for ASIO" ON)
--  ELSE()
--    OPTION(PA_USE_ASIO "Enable support for ASIO" OFF)
--  ENDIF()
-+  OPTION(PA_USE_ASIO "Enable support for ASIO" OFF)
-   IF(PA_USE_ASIO)
--    SET(PA_PRIVATE_INCLUDE_PATHS ${PA_PRIVATE_INCLUDE_PATHS} ${ASIOSDK_ROOT_DIR}/common)
--    SET(PA_PRIVATE_INCLUDE_PATHS ${PA_PRIVATE_INCLUDE_PATHS} ${ASIOSDK_ROOT_DIR}/host)
--    SET(PA_PRIVATE_INCLUDE_PATHS ${PA_PRIVATE_INCLUDE_PATHS} ${ASIOSDK_ROOT_DIR}/host/pc)
+   option(PA_USE_ASIO "Enable support for ASIO" OFF)
+   if(PA_USE_ASIO)
+-    find_package(ASIO)
+-    # Automatically download the ASIO SDK ZIP if it is not found. The ASIO SDK license
+-    # allows for downloading it from Steinberg and using it without charge, but it is
+-    # not allowed to be redistributed.
+-    #
+-    # The file(ARCHIVE_EXTRACT) command needed to extract the ZIP archive was added in
+-    # CMake 3.18, so do not bother downloading the ZIP archive for older CMake versions.
+-    # Instead, FindASIO.cmake directs the user to manually extract the ZIP file to
+-    # CMAKE_PREFIX_PATH or CMAKE_CURRENT_BINARY_DIR.
+-    if(CMAKE_VERSION VERSION_GREATER_EQUAL 3.18 AND NOT TARGET ASIO::host)
+-      if(NOT ASIO_SDK_ZIP_PATH)
+-        set(ASIO_SDK_ZIP_PATH "${CMAKE_CURRENT_BINARY_DIR}/asiosdk.zip")
+-      endif()
+-      message(STATUS "Downloading ASIO SDK... ${ASIO_SDK_ZIP_PATH}")
+-      file(DOWNLOAD "https://www.steinberg.net/asiosdk"
+-        "${ASIO_SDK_ZIP_PATH}"
+-        STATUS ASIO_DOWNLOAD_STATUS
+-        SHOW_PROGRESS
+-      )
+-      if("${ASIO_DOWNLOAD_STATUS}" EQUAL 0)
+-        find_package(ASIO)
+-      else()
+-        list(GET "${ASIO_DOWNLOAD_STATUS}" 1 DOWNLOAD_ERROR)
+-        message(FATAL_ERROR "Error downloading ASIO SDK: ${DOWNLOAD_ERROR} "
+-          "Reconfigure CMake with -DPA_USE_ASIO=OFF to build without ASIO. "
+-          "Alternatively, download the ZIP from https://www.steinberg.net/asiosdk "
+-          "and put it in ${CMAKE_PREFIX_PATH} or ${CMAKE_CURRENT_BINARY_DIR}"
+-        )
+-      endif()
+-    endif()
+-  endif()
+-  if(PA_USE_ASIO AND TARGET ASIO::host)
+-    target_link_libraries(portaudio PRIVATE "$<BUILD_INTERFACE:ASIO::host>")
 +    find_package(unofficial-asiosdk CONFIG REQUIRED)
-+    get_target_property(PA_ASIOSDK_SOURCES unofficial::asiosdk::host INTERFACE_SOURCES)
-+    get_target_property(PA_ASIOSDK_PRIVATE_INCLUDE_PATHS unofficial::asiosdk::host INTERFACE_INCLUDE_DIRECTORIES)
-+    get_target_property(PA_ASIOSDK_LINK_LIBRARIES unofficial::asiosdk::host INTERFACE_LINK_LIBRARIES)
-+
-     SET(PA_ASIO_SOURCES src/hostapi/asio/pa_asio.cpp src/hostapi/asio/iasiothiscallresolver.cpp)
--    SET(PA_ASIOSDK_SOURCES ${ASIOSDK_ROOT_DIR}/common/asio.cpp ${ASIOSDK_ROOT_DIR}/host/pc/asiolist.cpp ${ASIOSDK_ROOT_DIR}/host/asiodrivers.cpp)
-+    set(PA_PRIVATE_INCLUDE_PATHS ${PA_PRIVATE_INCLUDE_PATHS} ${PA_ASIOSDK_PRIVATE_INCLUDE_PATHS})
-     SOURCE_GROUP("hostapi\\ASIO" FILES ${PA_ASIO_SOURCES})
-     SOURCE_GROUP("hostapi\\ASIO\\ASIOSDK" FILES ${PA_ASIOSDK_SOURCES})
-     SET(PA_PUBLIC_INCLUDES ${PA_PUBLIC_INCLUDES} include/pa_asio.h)
-     SET(PA_SOURCES ${PA_SOURCES} ${PA_ASIO_SOURCES})
-     SET(PA_NON_UNICODE_SOURCES ${PA_NON_UNICODE_SOURCES} ${PA_ASIOSDK_SOURCES})
--    SET(PA_LIBRARY_DEPENDENCIES ${PA_LIBRARY_DEPENDENCIES} ole32 uuid)
-+    SET(PA_LIBRARY_DEPENDENCIES ${PA_LIBRARY_DEPENDENCIES} ${PA_ASIOSDK_LINK_LIBRARIES})
-   ELSE()
-     # Set variables for DEF file expansion
-     SET(DEF_EXCLUDE_ASIO_SYMBOLS ";")
++    target_link_libraries(portaudio PRIVATE "$<BUILD_INTERFACE:unofficial::asiosdk::host>")
+     set(PORTAUDIO_PUBLIC_HEADERS "${PORTAUDIO_PUBLIC_HEADERS}" include/pa_asio.h)
+     target_compile_definitions(portaudio PUBLIC PA_USE_ASIO=1)
+     set(PKGCONFIG_CFLAGS "${PKGCONFIG_CFLAGS} -DPA_USE_ASIO=1")
+-- 
+2.43.0
+
