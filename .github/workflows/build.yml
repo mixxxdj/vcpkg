@@ -208,7 +208,7 @@ jobs:
       working-directory: ${{ matrix.vcpkg_path }}
         
     - name: "Authenticate to GitHub Packages (read only)"
-      if: github.event_name == 'pull_request'
+      if: github.event_name == 'pull_request' || github.repository_owner != 'mixxxdj'
       shell: bash
       run: |
         NUGET_EXE=$(./vcpkg fetch nuget | tail -n 1)
