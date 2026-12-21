@@ -191,6 +191,10 @@ jobs:
           sudo chmod +x /usr/local/bin/nuget
           echo "VCPKG_MAX_CONCURRENCY=3" >> "${GITHUB_ENV}"
 
+    - name: Bootstrap vcpkg
+      run: ${{ matrix.vcpkg_bootstrap }}
+      working-directory: ${{ matrix.vcpkg_path }}
+
     - name: "Authenticate to GitHub Packages (readwrite)"
       if: github.event_name == 'push' && github.repository_owner == 'mixxxdj'
       shell: bash
@@ -215,10 +219,6 @@ jobs:
       id: vars
       shell: bash
       run: echo "sha_short=$(git rev-parse --short HEAD)" >> $GITHUB_OUTPUT
-      working-directory: ${{ matrix.vcpkg_path }}
-
-    - name: Bootstrap vcpkg
-      run: ${{ matrix.vcpkg_bootstrap }}
       working-directory: ${{ matrix.vcpkg_path }}
 
     - name: "[android] Install Android SDK"
