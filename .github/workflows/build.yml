@@ -143,12 +143,18 @@ jobs:
     - name: Move checkout
       if: runner.os != 'Linux'
       run: cmake -E copy_directory ${{ github.workspace }}/mixxx-vcpkg ${{ matrix.vcpkg_path }}
-  
+
+    - name: "[macOS] Setup MacPorts"
+      if: runner.os == 'macOS'
+      uses: melusina-org/setup-macports@v1
+      with:
+          cache: 'disable'
+    
     - name: "[macOS] Install dependencies for nuget & vcpkg"
       if: runner.os == 'macOS'
       run: |
           brew install automake nasm autoconf-archive ${{ matrix.brew_extra }}
-          brew install --cask mono-mdk
+          sudo port -Nb install mono
           sudo xcode-select --switch "$DEVELOPER_DIR"
           xcrun --show-sdk-version
 
