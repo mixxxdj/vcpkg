@@ -149,11 +149,11 @@ jobs:
       uses: melusina-org/setup-macports@v1
       with:
           cache: 'disable'
-    
+
     - name: "[macOS] Install dependencies for nuget & vcpkg"
       if: runner.os == 'macOS'
       run: |
-          brew install automake nasm autoconf-archive ${{ matrix.brew_extra }}
+          sudo port install automake nasm autoconf-archive ${{ matrix.brew_extra }}
           sudo port -Nb install mono
           sudo xcode-select --switch "$DEVELOPER_DIR"
           xcrun --show-sdk-version
