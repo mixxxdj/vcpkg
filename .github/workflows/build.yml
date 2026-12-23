@@ -171,7 +171,7 @@ jobs:
     - name: "[macOS] Install dependencies for nuget & vcpkg"
       if: runner.os == 'macOS'
       run: |
-          sudo port install automake nasm autoconf-archive ${{ matrix.brew_extra }}
+          sudo port install automake nasm autoconf autoconf-archive ${{ matrix.brew_extra }}
           sudo port -Nb install mono
           sudo xcode-select --switch "$DEVELOPER_DIR"
           xcrun --show-sdk-version
