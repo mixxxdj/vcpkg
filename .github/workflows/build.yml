@@ -144,19 +144,17 @@ jobs:
       if: runner.os != 'Linux'
       run: cmake -E copy_directory ${{ github.workspace }}/mixxx-vcpkg ${{ matrix.vcpkg_path }}
 
-    - name: "Work around actions/runner-images#9966"
-      if: matrix.os == 'macos-15-intel'
-      run: |
-        brew list -1 | grep python@ | while read formula; do
-          brew unlink $formula
-          brew link --overwrite $formula
-        done
-       
-  
+    - name: "[macOS] Setup MacPorts"
+      if: runner.os == 'macOS'
+      uses: melusina-org/setup-macports@v1
+      with:
+          cache: 'disable'
+
     - name: "[macOS] Install dependencies for nuget & vcpkg"
       if: runner.os == 'macOS'
       run: |
-          brew update-if-needed && brew install automake nasm autoconf-archive nuget ${{ matrix.brew_extra }}
+          sudo port install automake nasm autoconf-archive ${{ matrix.brew_extra }}
+          sudo port -Nb install mono
           sudo xcode-select --switch "$DEVELOPER_DIR"
           xcrun --show-sdk-version
 
@@ -194,39 +192,46 @@ jobs:
             nasm \
             pkg-config \
             python3-jinja2
-          # Install NuGET
-          sudo curl -o /usr/local/bin/nuget https://dist.nuget.org/win-x86-commandline/v7.9.0/nuget.exe
-          sudo chmod +x /usr/local/bin/nuget
           echo "VCPKG_MAX_CONCURRENCY=3" >> "${GITHUB_ENV}"
+
+    - name: Bootstrap vcpkg
+      run: ${{ matrix.vcpkg_bootstrap }}
+      working-directory: ${{ matrix.vcpkg_path }}
 
     - name: "Authenticate to GitHub Packages (readwrite)"
       if: github.event_name == 'push' && github.repository_owner == 'mixxxdj'
       shell: bash
       run: |
-        NUGET="nuget"
-        if [ "$RUNNER_OS" = "Linux" ]; then NUGET="mono /usr/local/bin/nuget"; fi
+        NUGET_EXE=$(./vcpkg fetch nuget | tail -n 1)
+        if [ "$RUNNER_OS" = "Windows" ] || [[ "$NUGET_EXE" != *.exe ]]; then
+          NUGET="$NUGET_EXE"
+        else
+          NUGET="mono $NUGET_EXE"
+        fi
         $NUGET sources add -Name "mixxx-github-packages" -Source "https://nuget.pkg.github.com/mixxxdj/index.json" -UserName "${{ github.repository_owner }}" -Password "${{ secrets.GITHUB_TOKEN }}" -StorePasswordInClearText
         $NUGET setapikey "${{ secrets.GITHUB_TOKEN }}" -Source "mixxx-github-packages"
         echo "VCPKG_BINARY_SOURCES=clear;nuget,mixxx-github-packages,readwrite;" >> "${GITHUB_ENV}"
+      working-directory: ${{ matrix.vcpkg_path }}
         
     - name: "Authenticate to GitHub Packages (read only)"
-      if: github.event_name == 'pull_request'
+      if: github.event_name == 'pull_request' || github.repository_owner != 'mixxxdj'
       shell: bash
       run: |
-        NUGET="nuget"
-        if [ "$RUNNER_OS" = "Linux" ]; then NUGET="mono /usr/local/bin/nuget"; fi
+        NUGET_EXE=$(./vcpkg fetch nuget | tail -n 1)
+        if [ "$RUNNER_OS" = "Windows" ] || [[ "$NUGET_EXE" != *.exe ]]; then
+          NUGET="$NUGET_EXE"
+        else
+          NUGET="mono $NUGET_EXE"
+        fi
         $NUGET sources add -Name "mixxx-github-packages" -Source "https://nuget.pkg.github.com/mixxxdj/index.json" -UserName "${{ github.repository_owner }}" -Password "${{ secrets.GITHUB_TOKEN }}" -StorePasswordInClearText
         $NUGET setapikey "${{ secrets.GITHUB_TOKEN }}" -Source "mixxx-github-packages"
-        echo "VCPKG_BINARY_SOURCES=clear;nuget,mixxx-github-packages,read;" >> "${GITHUB_ENV}"   
+        echo "VCPKG_BINARY_SOURCES=clear;nuget,mixxx-github-packages,read;" >> "${GITHUB_ENV}"
+      working-directory: ${{ matrix.vcpkg_path }}
 
     - name: Read sha_short
       id: vars
       shell: bash
       run: echo "sha_short=$(git rev-parse --short HEAD)" >> $GITHUB_OUTPUT
-      working-directory: ${{ matrix.vcpkg_path }}
-
-    - name: Bootstrap vcpkg
-      run: ${{ matrix.vcpkg_bootstrap }}
       working-directory: ${{ matrix.vcpkg_path }}
 
     - name: "[android] Install Android SDK"
