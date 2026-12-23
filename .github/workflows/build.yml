@@ -44,7 +44,6 @@ jobs:
             vcpkg_triplet: arm64-osx
             vcpkg_host_triplet: arm64-osx
             developer_dir: /Applications/Xcode_16.4.app/Contents/Developer
-            brew_extra: libtool
             check_disk_space: df -h
           - os: ubuntu-22.04
             deps_name: x64-linux
@@ -171,7 +170,7 @@ jobs:
     - name: "[macOS] Install dependencies for nuget & vcpkg"
       if: runner.os == 'macOS'
       run: |
-          sudo port install automake nasm autoconf autoconf-archive ${{ matrix.brew_extra }}
+          sudo port install automake nasm autoconf autoconf-archive libtool pkgconf
           sudo port -Nb install mono
           sudo xcode-select --switch "$DEVELOPER_DIR"
           xcrun --show-sdk-version
