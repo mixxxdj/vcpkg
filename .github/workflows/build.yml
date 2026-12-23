@@ -176,6 +176,19 @@ jobs:
           sudo xcode-select --switch "$DEVELOPER_DIR"
           xcrun --show-sdk-version
 
+          # MacPorts prefixes m4 and libtool with "g" to avoid shadowing the tools
+          # shipped with macOS. vcpkg expects the GNU tools under their plain names.
+          sudo ln -sf gm4 /opt/local/bin/m4
+          sudo ln -sf glibtool /opt/local/bin/libtool
+          sudo ln -sf glibtoolize /opt/local/bin/libtoolize
+
+          # Keep the MacPorts pkg-config from falling back to libraries installed
+          # under /opt/local (for example MacPorts build dependencies). vcpkg
+          # prepends its own directories via PKG_CONFIG_PATH.
+          echo "PKG_CONFIG_LIBDIR=/usr/local/lib/pkgconfig:/usr/lib/pkgconfig" >> "${GITHUB_ENV}"
+          echo "ACLOCAL_PATH=/opt/local/share/aclocal${ACLOCAL_PATH:+:${ACLOCAL_PATH}}" >> "${GITHUB_ENV}"
+          echo "/opt/local/bin" >> "${GITHUB_PATH}"
+
     - name: "[Ubuntu] Install dependencies for nuget & vcpkg"
       if: runner.os == 'Linux'
       run: |
