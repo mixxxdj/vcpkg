@@ -217,7 +217,7 @@ jobs:
         fi
         $NUGET sources add -Name "mixxx-github-packages" -Source "https://nuget.pkg.github.com/mixxxdj/index.json" -UserName "${{ github.repository_owner }}" -Password "${{ secrets.GITHUB_TOKEN }}" -StorePasswordInClearText
         $NUGET setapikey "${{ secrets.GITHUB_TOKEN }}" -Source "mixxx-github-packages"
-        echo "VCPKG_BINARY_SOURCES=clear;nuget,mixxx-github-packages,readwrite;" >> "${GITHUB_ENV}"
+        echo "VCPKG_BINARY_SOURCES=clear;nuget,mixxx-github-packages,readwrite;nugettimeout,600;" >> "${GITHUB_ENV}"
       working-directory: ${{ matrix.vcpkg_path }}
         
     - name: "Authenticate to GitHub Packages (read only)"
