@@ -44,20 +44,18 @@ endif()
 vcpkg_from_github(
     OUT_SOURCE_PATH SOURCE_PATH
     REPO libsdl-org/SDL
-    REF "release-${VERSION}"
-    SHA512 8b2c4596f51a2e49e0b54629f440b17952562ec0d403e7852b0148487c89a0f2a28cfe0e700a6bb3278b0191d3eff30b5e0cddc2498783180c16806d4b943173
+    REF "preview-${VERSION}"
+    SHA512 ba14b147f4f2597766b5e10ecd63e7050ce165b9e8aedfb9211cd55ff6852d200293570680dd29c5e726ef83df73d9872e214bd4434b1257d1c219187ef089d4
     HEAD_REF main
     PATCHES
         fix-freebsd.patch
         libusb-pkgconfig.patch
         require-dependencies.patch
         runtime-loaded-dependencies.patch
-        liburing-static.patch
 )
 
 string(COMPARE EQUAL "${VCPKG_LIBRARY_LINKAGE}" "static" SDL_STATIC)
 string(COMPARE EQUAL "${VCPKG_LIBRARY_LINKAGE}" "dynamic" SDL_SHARED)
-string(COMPARE EQUAL "${VCPKG_CRT_LINKAGE}" "static" FORCE_STATIC_VCRT)
 
 vcpkg_check_features(OUT_FEATURE_OPTIONS FEATURE_OPTIONS
     FEATURES
@@ -120,7 +118,6 @@ vcpkg_cmake_configure(
         ${FEATURE_OPTIONS}
         -DSDL_STATIC=${SDL_STATIC}
         -DSDL_SHARED=${SDL_SHARED}
-        -DSDL_FORCE_STATIC_VCRT=${FORCE_STATIC_VCRT}
         -DSDL_LIBC=ON
         -DSDL_ROCKCHIP=OFF # Requires a device-specific vendor Mali graphics stack.
         -DSDL_RPI=OFF # Requires the legacy Broadcom bcm_host/brcmegl graphics stack.
@@ -128,8 +125,6 @@ vcpkg_cmake_configure(
         -DSDL_TESTS=OFF
         -DSDL_INSTALL_CMAKEDIR_ROOT=share/${PORT}
         -DSDL_REVISION=vcpkg # Skip invoking git to determine the revision.
-    MAYBE_UNUSED_VARIABLES
-        SDL_FORCE_STATIC_VCRT
 )
 
 vcpkg_cmake_install()

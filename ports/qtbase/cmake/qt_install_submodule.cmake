@@ -202,8 +202,19 @@ function(qt_cmake_configure)
         list(APPEND _qarg_OPTIONS_MAYBE_UNUSED QT_ANDROID_API_USED_FOR_JAVA)
     endif()
 
+    # SBOM steps other than writing the SPDX tag:value document (CycloneDX, SPDX JSON, SPDX verification)
+    # depend on Python packages found on the build machine. Keep them off by default; triplets can opt in
+    # via VCPKG_CMAKE_CONFIGURE_OPTIONS.
+    list(APPEND _qarg_OPTIONS
+        "-DQT_SBOM_GENERATE_CYDX_V1_6:BOOL=OFF"
+        "-DQT_SBOM_GENERATE_SPDX_V2_JSON:BOOL=OFF"
+        "-DQT_SBOM_VERIFY_SPDX_V2:BOOL=OFF"
+    )
+
     if(NOT PORT MATCHES "qtbase")
         list(APPEND _qarg_OPTIONS "-DQT_MKSPECS_DIR:PATH=${CURRENT_HOST_INSTALLED_DIR}/share/Qt6/mkspecs")
+        # For CycloneDX opt-in: qtbase moves qt_cyclonedx_generator.py to tools/Qt6/bin
+        list(APPEND _qarg_OPTIONS "-DQT_CYCLONE_DX_GENERATOR_SCRIPT_PATH:FILEPATH=${CURRENT_INSTALLED_DIR}/tools/Qt6/bin/qt_cyclonedx_generator.py")
     endif()
 
     if(NOT DEFINED VCPKG_OSX_DEPLOYMENT_TARGET)
@@ -264,6 +275,7 @@ function(qt_cmake_configure)
             QT_NO_FORCE_SET_CMAKE_BUILD_TYPE
             QT_FORCE_WARN_APPLE_SDK_AND_XCODE_CHECK
             QT_TOOLCHAIN_RELOCATABLE_INSTALL_PREFIX
+            QT_CYCLONE_DX_GENERATOR_SCRIPT_PATH # Only used when CycloneDX SBOM generation is enabled
             ${_qarg_OPTIONS_MAYBE_UNUSED}
             INPUT_bundled_xcb_xinput
             INPUT_freetype
@@ -435,6 +447,18 @@ function(qt_install_submodule)
                         "{ \"name\": \"vcpkg-qt-android-gradle\", \"host\": true, \"platform\": \"android\" }.")
                 endif()
             endforeach()
+        endif()
+    endif()
+
+    if(VCPKG_TARGET_IS_WINDOWS AND NOT VCPKG_TARGET_IS_MINGW)
+        # Use the C++/WinRT headers of the Windows SDK, also when the cppwinrt port
+        # is installed: its headers come first otherwise, and objects built with
+        # different C++/WinRT versions can't be linked together (LNK2038).
+        # CL options come before the command line ones, so they are searched first.
+        file(TO_CMAKE_PATH "$ENV{WindowsSdkDir}Include/$ENV{WindowsSDKVersion}cppwinrt" cppwinrt_sdk_dir)
+        if(EXISTS "${cppwinrt_sdk_dir}/winrt/base.h")
+            file(TO_NATIVE_PATH "${cppwinrt_sdk_dir}" cppwinrt_sdk_dir)
+            set(ENV{CL} "/I\"${cppwinrt_sdk_dir}\" $ENV{CL}")
         endif()
     endif()
 
