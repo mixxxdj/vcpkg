@@ -13,5 +13,6 @@ endif()
 set(VCPKG_CMAKE_SYSTEM_NAME Darwin)
 set(VCPKG_OSX_ARCHITECTURES arm64)
 
+# Minimum supported macOS version (independent of the build system's macOS version).
+# Currently enforced by ONNX (>= 13.3); bump if future dependencies require a higher version.
 set(VCPKG_OSX_DEPLOYMENT_TARGET 13.3)
-
