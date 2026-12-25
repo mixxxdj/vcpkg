@@ -33,26 +33,17 @@ jobs:
             deps_name: x64-osx
             vcpkg_path: /Users/runner/mixxx-vcpkg
             vcpkg_bootstrap: ./bootstrap-vcpkg.sh
-            vcpkg_triplet: x64-osx-min1100
-            vcpkg_host_triplet: x64-osx-min1100
-            developer_dir: /Applications/Xcode_16.4.app/Contents/Developer
-            check_disk_space: df -h
-          - os: macos-15-intel
-            deps_name: arm64-osx-cross
-            vcpkg_path: /Users/runner/mixxx-vcpkg
-            vcpkg_bootstrap: ./bootstrap-vcpkg.sh
-            vcpkg_triplet: arm64-osx-min1100
-            vcpkg_host_triplet: x64-osx-min1100-release
+            vcpkg_triplet: x64-osx
+            vcpkg_host_triplet: x64-osx
             developer_dir: /Applications/Xcode_16.4.app/Contents/Developer
             check_disk_space: df -h
           - os: macos-15
             deps_name: arm64-osx
             vcpkg_path: /Users/runner/mixxx-vcpkg
             vcpkg_bootstrap: ./bootstrap-vcpkg.sh
-            vcpkg_triplet: arm64-osx-min1100
-            vcpkg_host_triplet: arm64-osx-min1100
+            vcpkg_triplet: arm64-osx
+            vcpkg_host_triplet: arm64-osx
             developer_dir: /Applications/Xcode_16.4.app/Contents/Developer
-            brew_extra: libtool
             check_disk_space: df -h
           - os: ubuntu-22.04
             deps_name: x64-linux
@@ -150,13 +141,52 @@ jobs:
       with:
           cache: 'disable'
 
+    - name: Free disk space on macOS ARM64
+      if: matrix.deps_name == 'arm64-osx'
+      shell: bash
+      run: |
+        df -h /
+        test -d "$DEVELOPER_DIR"
+        for xcode in \
+          /Applications/Xcode_16.app \
+          /Applications/Xcode_16.1.app \
+          /Applications/Xcode_16.2.app \
+          /Applications/Xcode_16.3.app \
+          /Applications/Xcode_26.0.1.app \
+          /Applications/Xcode_26.1.1.app \
+          /Applications/Xcode_26.2.app \
+          /Applications/Xcode_26.3.app; do
+          if [ -d "$xcode" ] && [ ! -L "$xcode" ]; then
+            if [ "$xcode/Contents/Developer" -ef "$DEVELOPER_DIR" ]; then
+              echo "Refusing to remove selected Xcode: $xcode" >&2
+              exit 1
+            fi
+            du -sh "$xcode"
+            sudo rm -rf -- "$xcode"
+          fi
+        done
+        df -h /
+
     - name: "[macOS] Install dependencies for nuget & vcpkg"
       if: runner.os == 'macOS'
       run: |
-          sudo port install automake nasm autoconf-archive ${{ matrix.brew_extra }}
+          sudo port install automake nasm autoconf autoconf-archive libtool pkgconf
           sudo port -Nb install mono
           sudo xcode-select --switch "$DEVELOPER_DIR"
           xcrun --show-sdk-version
+
+          # MacPorts prefixes m4 and libtool with "g" to avoid shadowing the tools
+          # shipped with macOS. vcpkg expects the GNU tools under their plain names.
+          sudo ln -sf gm4 /opt/local/bin/m4
+          sudo ln -sf glibtool /opt/local/bin/libtool
+          sudo ln -sf glibtoolize /opt/local/bin/libtoolize
+
+          # Keep the MacPorts pkg-config from falling back to libraries installed
+          # under /opt/local (for example MacPorts build dependencies). vcpkg
+          # prepends its own directories via PKG_CONFIG_PATH.
+          echo "PKG_CONFIG_LIBDIR=/usr/local/lib/pkgconfig:/usr/lib/pkgconfig" >> "${GITHUB_ENV}"
+          echo "ACLOCAL_PATH=/opt/local/share/aclocal${ACLOCAL_PATH:+:${ACLOCAL_PATH}}" >> "${GITHUB_ENV}"
+          echo "/opt/local/bin" >> "${GITHUB_PATH}"
 
     - name: "[Ubuntu] Install dependencies for nuget & vcpkg"
       if: runner.os == 'Linux'
@@ -275,7 +305,7 @@ jobs:
     - name: Build packages
       run: ./vcpkg install --vcpkg-root=${{ matrix.vcpkg_path }} --clean-after-build --recurse --feature-flags="-compilertracking,manifests,registries,versions" --x-abi-tools-use-exact-versions
       working-directory: ${{ matrix.vcpkg_path }}
-      
+
 
     # The buildenvs are built on the ubuntu-22.04 floor the AppImage jobs rely
     # on. Host tools restored from the NuGet binary cache may have been built on
