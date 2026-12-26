@@ -89,7 +89,12 @@
     "opusfile",
     {
       "name": "portaudio",
-      "features": ["asio"]
+       "features": [
+       {
+         "name": "asio",
+         "platform": "windows & !uwp"
+       }
+       ]
     },
     {
       "name": "pipewire",

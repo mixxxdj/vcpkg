@@ -1,22 +1,21 @@
 vcpkg_from_github(
     OUT_SOURCE_PATH SOURCE_PATH
     REPO PortAudio/portaudio
-    REF b0cc303e95fdb7c6c953337051378071c9043e88
-    SHA512 fa7b40604ed97c1c5157c4faeb2188e7bbbddd06752811ff8d3facd30151e2f9104737210b7df21cf0f5c0661b28eb6db9b51da09cf015924b4e56835c111c46
+    REF 628552cae0e9fefc3d035cc86ad93fa7574928cf
+    SHA512 16f33d65cc7da294b11309f2fa9ab289e5ad8498fe0d1e39d56c47433e425e2703056e3a911b85647414ad40a765af8f0f28372f972560388c13c9438216af54
     PATCHES
-        "0001-Add-basic-support-for-iOS-to-portaudio.patch"
-        "0002-Update-CMakeLists-with-iOS-implementation.patch"
-        "0003-Fix-renamed-memory-allocation-functions.patch"
-        "0004-Add-Android-OBOE.patch" # https://github.com/PortAudio/portaudio/pull/1084
+        use-vcpkg-asiosdk.patch
+        0001-Add-basic-support-for-iOS-to-portaudio.patch
+        0002-Update-CMakeLists-with-iOS-implementation.patch
+        0003-Fix-renamed-memory-allocation-functions.patch
+        0004-Add-Android-OBOE.patch # https://github.com/PortAudio/portaudio/pull/1084
 )
 
-string(COMPARE EQUAL ${VCPKG_LIBRARY_LINKAGE} dynamic PA_BUILD_SHARED)
-string(COMPARE EQUAL ${VCPKG_LIBRARY_LINKAGE} static PA_BUILD_STATIC)
+string(COMPARE EQUAL "${VCPKG_CRT_LINKAGE}" "static" PA_DLL_LINK_WITH_STATIC_RUNTIME)
 
 vcpkg_check_features(OUT_FEATURE_OPTIONS FEATURE_OPTIONS
-  FEATURES
-    asio PA_USE_ASIO
-    jack PA_USE_JACK
+    FEATURES
+        asio PA_USE_ASIO
 )
 
 if(VCPKG_CMAKE_SYSTEM_NAME STREQUAL "Android")
@@ -27,33 +26,46 @@ if(VCPKG_CMAKE_SYSTEM_NAME STREQUAL "Android")
     )
 endif()
 
-vcpkg_configure_cmake(
-    SOURCE_PATH ${SOURCE_PATH}
-    OPTIONS
-        ${FEATURE_OPTIONS}
-        -DPA_USE_DS=ON
-        -DPA_USE_WASAPI=ON
-        -DPA_USE_WDMKS=ON
-        -DPA_USE_WMME=ON
+vcpkg_list(SET options)
+if(VCPKG_TARGET_IS_WINDOWS)
+    vcpkg_list(APPEND options
+        -DPA_DLL_LINK_WITH_STATIC_RUNTIME=${PA_DLL_LINK_WITH_STATIC_RUNTIME}
         -DPA_LIBNAME_ADD_SUFFIX=OFF
-        -DPA_BUILD_SHARED=${PA_BUILD_SHARED}
-        -DPA_BUILD_STATIC=${PA_BUILD_STATIC}
-        -DPA_DLL_LINK_WITH_STATIC_RUNTIME=OFF
+        -DPA_USE_ASIO=${PA_USE_ASIO}
+    )
+elseif(VCPKG_TARGET_IS_IOS OR VCPKG_TARGET_IS_OSX)
+    vcpkg_list(APPEND options
+        # avoid absolute paths
+        -DCOREAUDIO_LIBRARY:STRING=-Wl,-framework,CoreAudio
+        -DAUDIOTOOLBOX_LIBRARY:STRING=-Wl,-framework,AudioToolbox
+        -DAUDIOUNIT_LIBRARY:STRING=-Wl,-framework,AudioUnit
+        -DCOREFOUNDATION_LIBRARY:STRING=-Wl,-framework,CoreFoundation
+        -DCORESERVICES_LIBRARY:STRING=-Wl,-framework,CoreServices
+    )
+else()
+    vcpkg_list(APPEND options
+        -DPA_USE_JACK=ON
+        -DPA_USE_ALSA=OFF
+    )
+endif()
+
+vcpkg_cmake_configure(
+    SOURCE_PATH "${SOURCE_PATH}"
+    OPTIONS
+        ${options}
     OPTIONS_DEBUG
         -DPA_ENABLE_DEBUG_OUTPUT:BOOL=ON
 )
 
-vcpkg_install_cmake()
-vcpkg_fixup_cmake_targets(CONFIG_PATH "lib/cmake/${PORT}")
-vcpkg_fixup_pkgconfig()
+vcpkg_cmake_install()
+vcpkg_cmake_config_fixup(CONFIG_PATH lib/cmake/${PORT})
 vcpkg_copy_pdbs()
+vcpkg_fixup_pkgconfig()
 
-file(REMOVE_RECURSE "${CURRENT_PACKAGES_DIR}/debug/include")
-file(REMOVE_RECURSE "${CURRENT_PACKAGES_DIR}/debug/share")
+file(REMOVE_RECURSE
+    "${CURRENT_PACKAGES_DIR}/debug/include"
+    "${CURRENT_PACKAGES_DIR}/debug/share"
+    "${CURRENT_PACKAGES_DIR}/share/doc"
+)
 
-if(VCPKG_LIBRARY_LINKAGE STREQUAL static)
-    file(REMOVE_RECURSE ${CURRENT_PACKAGES_DIR}/bin ${CURRENT_PACKAGES_DIR}/debug/bin)
-endif()
-
-# Handle copyright
-file(INSTALL "${SOURCE_PATH}/LICENSE.txt" DESTINATION "${CURRENT_PACKAGES_DIR}/share/${PORT}" RENAME "copyright")
+vcpkg_install_copyright(FILE_LIST "${SOURCE_PATH}/LICENSE.txt")
