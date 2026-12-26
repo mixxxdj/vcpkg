@@ -8,6 +8,7 @@ vcpkg_from_github(
         "0002-Update-CMakeLists-with-iOS-implementation.patch"
         "0003-Fix-renamed-memory-allocation-functions.patch"
         "0004-Add-Android-OBOE.patch" # https://github.com/PortAudio/portaudio/pull/1084
+        "0005-Use-provided-ASIO-SDK-zip.patch"
 )
 
 string(COMPARE EQUAL ${VCPKG_LIBRARY_LINKAGE} dynamic PA_BUILD_SHARED)
@@ -25,6 +26,18 @@ if(VCPKG_CMAKE_SYSTEM_NAME STREQUAL "Android")
         -DOBOE_LIBRARIES=${CURRENT_INSTALLED_DIR}/lib/liboboe.a
         -DOBOE_INCLUDE_DIR=${CURRENT_INSTALLED_DIR}/include/
     )
+endif()
+
+if(VCPKG_TARGET_IS_WINDOWS AND "asio" IN_LIST FEATURES)
+    # Use the same ASIO SDK version as the vcpkg asiosdk port. PortAudio's
+    # FindASIO otherwise downloads the current SDK, whose ASIOInt32 changes are
+    # not supported by this PortAudio revision.
+    vcpkg_download_distfile(ASIO_SDK_ZIP
+        URLS "https://download.steinberg.net/sdk_downloads/ASIO-SDK_2.3.4_2025-10-15.zip"
+        FILENAME "ASIO-SDK_2.3.4_2025-10-15-57de2c0cd0df.zip"
+        SHA512 57de2c0cd0df0783275987e08255abfa49da12982f9d462ac40b7f57300c36e024dcb65d100b799fb3c96a9c7c5ee86e61ceb0e68d2839324206c1629d3905ed
+    )
+    list(APPEND FEATURE_OPTIONS "-DASIO_SDK_ZIP_PATH=${ASIO_SDK_ZIP}")
 endif()
 
 vcpkg_configure_cmake(
