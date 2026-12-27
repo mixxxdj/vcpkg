@@ -39,11 +39,6 @@ elseif(VCPKG_TARGET_IS_IOS OR VCPKG_TARGET_IS_OSX)
         -DCOREFOUNDATION_LIBRARY:STRING=-Wl,-framework,CoreFoundation
         -DCORESERVICES_LIBRARY:STRING=-Wl,-framework,CoreServices
     )
-else()
-    vcpkg_list(APPEND options
-        -DPA_USE_JACK=ON
-        -DPA_USE_ALSA=OFF
-    )
 endif()
 
 vcpkg_cmake_configure(
