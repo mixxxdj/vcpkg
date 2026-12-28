@@ -2,12 +2,11 @@ vcpkg_from_github(
     OUT_SOURCE_PATH SOURCE_PATH
     REPO paullouisageneau/libdatachannel
     REF "v${VERSION}"
-    SHA512 99eaecf794695534bd2220469b9d575bc110eb777131d158ef529acacc2812fd8793b827eb7685e2ea6f48aa224ad87633e379b83e2ccb898fca8bb91917f64c
+    SHA512 524f98a2bea897ad96146aa4cb08e5cafcb4404637f548586c6ab32b4677616a0c171eaf258dd6e97d69bfeaf32bf8d8e3255dbc54af69b88860ff8f582090ab
     HEAD_REF master
     PATCHES
         dependencies.diff
         uwp-warnings.patch
-        nominmax.patch
 )
 
 vcpkg_check_features(OUT_FEATURE_OPTIONS FEATURE_OPTIONS
