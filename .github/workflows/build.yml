@@ -223,13 +223,12 @@ jobs:
             nasm \
             pkg-config \
             python3-jinja2
-          # Install NuGet as a raw Mono assembly earlier in PATH (/usr/local/bin/nuget).
-          # On arm64-linux, vcpkg requires VCPKG_FORCE_SYSTEM_BINARIES=1 because it lacks
-          # prebuilt ARM64 tool binaries. However, this forces vcpkg to use /usr/bin/nuget
-          # (a bash wrapper from mono-complete in Ubuntu 22.04), which fails when vcpkg
-          # runs `mono nuget`.
-          sudo curl -fL -o /usr/local/bin/nuget https://dist.nuget.org/win-x86-commandline/v8.0.1/nuget.exe
-          sudo chmod +x /usr/local/bin/nuget
+          # The arm64 Ubuntu runner has VCPKG_FORCE_SYSTEM_BINARIES=1 because
+          # vcpkg original lacks prebuilt ARM64 tool binaries. This is no 
+          # longer the case since https://github.com/microsoft/vcpkg-tool/pull/1553
+          # so we can remove it and fixes the faulty call of system's nuget shell 
+          # script wrapper with mono. 
+          echo "VCPKG_FORCE_SYSTEM_BINARIES=0" >> "${GITHUB_ENV}"
           echo "VCPKG_MAX_CONCURRENCY=3" >> "${GITHUB_ENV}"
 
     - name: Bootstrap vcpkg
@@ -241,7 +240,8 @@ jobs:
       shell: bash
       run: |
         NUGET_EXE=$(./vcpkg fetch nuget | tail -n 1)
-        if [ "$RUNNER_OS" = "Windows" ]; then
+        # On linux NUGET_EXE is a shell wrapper
+        if [ "$RUNNER_OS" = "Windows" ] || [ "$RUNNER_OS" = "Linux" ]; then
           NUGET="$NUGET_EXE"
         else
           NUGET="mono $NUGET_EXE"
@@ -256,7 +256,8 @@ jobs:
       shell: bash
       run: |
         NUGET_EXE=$(./vcpkg fetch nuget | tail -n 1)
-        if [ "$RUNNER_OS" = "Windows" ]; then
+        # On linux NUGET_EXE is a shell wrapper
+        if [ "$RUNNER_OS" = "Windows" ] || [ "$RUNNER_OS" = "Linux" ]; then
           NUGET="$NUGET_EXE"
         else
           NUGET="mono $NUGET_EXE"
