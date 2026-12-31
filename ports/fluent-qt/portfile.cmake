@@ -12,7 +12,7 @@ vcpkg_from_github(
     OUT_SOURCE_PATH SOURCE_PATH
     REPO calvinhxx/Fluent-Qt
     REF "v${VERSION}"
-    SHA512 0e09756a0956fa83556e83adaf46eacda763988fb7fa5dfa1fc05d0cbbab6acb1db182488afcdb54cc89a3c569e01b110d62e0f6bd5edbc5136118c9ece40264
+    SHA512 8b9c14b4588aeec7f41efe5620961314c234358361a77a342d39fc7253faf31ce92af1de134b7fe7a6e889c80e9921b36cdda275c658f86784dc9fd7de19a143
     PATCHES ${direct_include_patch}
 )
 
