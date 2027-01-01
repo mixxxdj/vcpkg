@@ -7,10 +7,6 @@
   "supports": "!uwp",
   "dependencies": [
     {
-      "name": "jack2",
-      "platform": "!ios & !osx & !windows"
-    },
-    {
       "name": "alsa",
       "platform": "linux | android"
     },
@@ -27,12 +23,29 @@
       "host": true
     }
   ],
+  "default-features": [
+    "jack"
+  ],
   "features": {
     "asio": {
       "description": "Enable support for Steinberg Audio Stream Input/Output (ASIO)",
       "supports": "windows",
       "dependencies": [
         "asiosdk"
+      ]
+    },
+    "jack": {
+      "description": "Build with support for the JACK Audio Connection Kit host API.",
+      "dependencies": [
+        "jack2",
+        {
+          "name": "tre",
+          "platform": "windows | mingw"
+        },
+        {
+          "name": "pthreads",
+          "platform": "windows"
+        }
       ]
     }
   }
