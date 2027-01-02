@@ -2,7 +2,7 @@ vcpkg_from_github(
     OUT_SOURCE_PATH SOURCE_PATH
     REPO ecmwf/eccodes
     REF "${VERSION}"
-    SHA512 c3cdc078cf8eea1a6c49a473c51456df94c00db5b2232828ae069529394f4d301ab4e2a011a9c64016202a6a2755b55fd0ef38855a5c494a1947de3dac9602b8
+    SHA512 ecc8776ed47693afe8e56c8b2030823c165d96213554d574d22c22fac9d461497d86310ed32e352042b728c7dea1edeca98637f9b97783bf4911e0488a7a9763
     HEAD_REF develop
     PATCHES
         fix-netcdf-linkage.patch
@@ -47,6 +47,7 @@ set(ECCODES_OPTIONS
     -DENABLE_MEMFS=ON
     -DENABLE_INSTALL_ECCODES_DEFINITIONS=ON
     -DENABLE_INSTALL_ECCODES_SAMPLES=ON
+    -DENABLE_EXAMPLES=OFF
     -DENABLE_EXTRA_TESTS=OFF
     -DENABLE_JPG=ON
     -DENABLE_JPG_LIBJASPER=OFF
@@ -101,7 +102,7 @@ vcpkg_fixup_pkgconfig()
 set(_eccodes_pkgconfig_private_libraries -leccodes_memfs)
 set(_eccodes_pkgconfig_private_requires libopenjp2)
 if("aec" IN_LIST FEATURES OR "netcdf" IN_LIST FEATURES)
-    if(VCPKG_TARGET_IS_WINDOWS)
+    if(VCPKG_TARGET_IS_WINDOWS AND VCPKG_LIBRARY_LINKAGE STREQUAL "static")
         list(APPEND _eccodes_pkgconfig_private_libraries -laec-static)
     else()
         list(APPEND _eccodes_pkgconfig_private_libraries -laec)

@@ -2,7 +2,7 @@ vcpkg_from_github(
     OUT_SOURCE_PATH SOURCE_PATH
     REPO KDE/kwidgetsaddons
     REF "v${VERSION}"
-    SHA512 3ce3f71ab30acbe5f87be1db680908e473dd96239d82381f9c01aa66feedad9be15bea6849ffe1867dd30002e627a4ab0cc8bdcd76bf153cea9bb963bb0a21c0
+    SHA512 bbffe9b35f50864b29ed45acad4f1d87b02685861df5cb13068a83d8e9f84e1aa9aebc68a431c9d5a044b04fcbd6d5e45be06405a0839c16db819fce91ddc7ae
     HEAD_REF master
 )
 
@@ -21,9 +21,10 @@ vcpkg_cmake_configure(
     SOURCE_PATH "${SOURCE_PATH}"
     OPTIONS
         -DBUILD_TESTING=OFF
+        -DCMAKE_DISABLE_FIND_PACKAGE_Qt6Tools=ON
+        -DCMAKE_DISABLE_FIND_PACKAGE_Qt6ToolsTools=ON
         -DBUILD_PYTHON_BINDINGS=OFF
-        -DKDE_INSTALL_PLUGINDIR=plugins
-        -DKDE_INSTALL_QTPLUGINDIR=plugins
+        -DKDE_INSTALL_QTPLUGINDIR=Qt6/plugins
         ${FEATURE_OPTIONS}
 )
 

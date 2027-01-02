@@ -4,7 +4,7 @@ vcpkg_from_github(
     OUT_SOURCE_PATH SOURCE_PATH
     REPO nemtrif/utfcpp
     REF "v${VERSION}"
-    SHA512 07d0e4bebb0c80a5fdabbd4ae0c005c17a99b88e01db70976ba01878ce1f9771ffaf33e510985d4c80f19b31df23e5ce4abbc1fc89460819c5b29b6e774a8b21
+    SHA512 64783254fbc8c92df3b15acffae285bf78980d2bef84a1db0b183abdd5ef54378f1a42be7b67a9cfb9e6fbcc193301f7234d9d46cca58d85c867a2a9fec87e96
     HEAD_REF master
 )
 

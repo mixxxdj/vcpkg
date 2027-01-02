@@ -4,7 +4,7 @@ vcpkg_from_github(
     OUT_SOURCE_PATH SOURCE_PATH
     REPO beached/header_libraries
     REF "v${VERSION}"
-    SHA512 eb09fb16f9b75335d36f4d58e0d10f34ce791e8136e1e7e9c79b2fbeb521eac0f145170e69d6f73f7d223bed4a4f887f67cbe686b3957006484dd99ed4bc4e0a
+    SHA512 ae2ff8d3755d204e78736b017f5d7e5baf8ceee1e8f14a6cf06886c2f2c10acbba2789a3a2441805559714ff20812c933d621f54efe5ce6f4323ef8e164282ec
     HEAD_REF master
 )
 
@@ -18,4 +18,5 @@ file(REMOVE_RECURSE "${CURRENT_PACKAGES_DIR}/lib")
 vcpkg_install_copyright(
     FILE_LIST
         "${SOURCE_PATH}/LICENSE.md"
+        "${SOURCE_PATH}/include/daw/compressed_pair.h"
 )
