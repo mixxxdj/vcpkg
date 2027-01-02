@@ -2,7 +2,7 @@ vcpkg_from_github(
     OUT_SOURCE_PATH SOURCE_PATH
     REPO NVIDIA/cutlass
     REF "v${VERSION}"
-    SHA512 c8c11ca996dd6526696137f33a4cf155dee1cb7159da0b47dee2bc3e0070ad52a8544dbccd38ee7dc85376efd9de2afb556228693dbe2aa1e838cad9bf0eac74
+    SHA512 647b519e4ecb7470fa9fd9910d9acb654cf723e3c56d7f8efabae410dfa8236d985ae55ce97dded39e44c365eef1fa93cbcbc66438233c4df666e898ad072f38
     HEAD_REF main
 )
 

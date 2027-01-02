@@ -2,8 +2,10 @@ vcpkg_from_github(
     OUT_SOURCE_PATH SOURCE_PATH
     REPO KDE/threadweaver
     REF "v${VERSION}"
-    SHA512 08ed2223943767cb9869b88a187cd4f951e23fd9d5ad36d56bae3ec3201e676fc742c25c38738e6a34275f54be87362afa820557792fec9db5be1eae0d755793
+    SHA512 4a796777126bc7590e5e803eeecb3a9340ad69aca41106e88581060c395b1ed68f610a8a57a8e1f3159f682ead130fb006274b2c850c4f428838e097b714f9b4
     HEAD_REF master
+    PATCHES
+        disable-examples.patch
 )
 
 # Prevent KDEClangFormat from writing to source effectively blocking parallel configure
@@ -13,6 +15,8 @@ vcpkg_cmake_configure(
     SOURCE_PATH "${SOURCE_PATH}"
     OPTIONS
         -DBUILD_TESTING=OFF
+        -DCMAKE_DISABLE_FIND_PACKAGE_Qt6Tools=ON
+        -DCMAKE_DISABLE_FIND_PACKAGE_Qt6ToolsTools=ON
 )
 
 vcpkg_cmake_install()

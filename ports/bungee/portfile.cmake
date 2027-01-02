@@ -2,7 +2,7 @@ vcpkg_from_github(
     OUT_SOURCE_PATH SOURCE_PATH
     REPO bungee-audio-stretch/bungee
     REF "v${VERSION}"
-    SHA512 ec5bf082385716d6246dbd31b7ef34620654cf4290dd1b9ff3279275bfdc1deb5f5636785ecf97e72ef637afdfe9c7761d13eeda736831da76ab273b87f5e789
+    SHA512 62fb7cec0c3e5e1cc587f0a0cdfadda5c394aefcc5074d5295c2f9db6b13667c63dc047e2a7d99c282bed93af8d1857621a15a9b25754621608f8f51ef41c8fe
     HEAD_REF main
     PATCHES
         cmake-use-vcpkg-deps-and-install-layout.patch

@@ -1,7 +1,7 @@
 vcpkg_download_distfile(ARCHIVE
     URLS "https://github.com/getsentry/sentry-native/releases/download/${VERSION}/sentry-native.zip"
     FILENAME "sentry-native-${VERSION}.zip"
-    SHA512 d2f56774c720db46f82b374c196cf96cfa5aaf9e3ed067e1e8aaa369f23baf322c75b3085782e9613ec419436e9484f140c07973ce9b5cd42047344b5911fde8
+    SHA512 6321f63c32cc583442a0aeb3b3525029a4eff6b839cfb9471b828888e93b4f874235d25379f5c76057e1caa58fc9b40f8751f663bccfbbc6a96346626cadb397
 )
 
 vcpkg_extract_source_archive(
@@ -10,8 +10,10 @@ vcpkg_extract_source_archive(
     NO_REMOVE_ONE_LEVEL
     PATCHES
         fix-crashpad-wer.patch
+        fix-wer-define.patch
         fix-usage-runtime.patch
         fix-cmake4.patch
+        fix-static-zlib-lookup.patch
 )
 file(REMOVE_RECURSE "${SOURCE_PATH}/external/crashpad/third_party/zlib/zlib")
 
@@ -72,7 +74,7 @@ if(VCPKG_LIBRARY_LINKAGE STREQUAL "static")
     vcpkg_replace_string(
         "${CURRENT_PACKAGES_DIR}/include/sentry.h"
         "#define SENTRY_H_INCLUDED"
-        "#define SENTRY_H_INCLUDED\n\n#define SENTRY_BUILD_STATIC"
+        "#define SENTRY_H_INCLUDED\n\n#ifndef SENTRY_BUILD_STATIC\n#define SENTRY_BUILD_STATIC 1\n#endif"
     )
 endif()
 
@@ -85,6 +87,7 @@ endif()
 vcpkg_install_copyright(
     FILE_LIST
         "${SOURCE_PATH}/LICENSE"
+        "${SOURCE_PATH}/vendor/jsmn.h"
         "${SOURCE_PATH}/vendor/mpack.h"
         "${SOURCE_PATH}/vendor/stb_sprintf.h"
         "${SOURCE_PATH}/external/libunwindstack-ndk/LICENSE"
