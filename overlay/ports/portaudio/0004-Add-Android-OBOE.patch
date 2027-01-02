@@ -1,8 +1,29 @@
+From 6ed64ab404b3d3cae8040b25747fd1faa2de6fdf Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?Daniel=20Sch=C3=BCrmann?= <daschuer@mixxx.org>
+Date: Sun, 20 Dec 2026 23:37:47 +0100
+Subject: [PATCH] Add Android OBOE
+
+---
+ CMakeLists.txt                 |   22 +-
+ README.md                      |    1 +
+ cmake/modules/FindOboe.cmake   |   51 +
+ include/pa_oboe.h              |  161 +++
+ include/portaudio.h            |    3 +-
+ src/common/pa_hostapi.h        |    7 +
+ src/hostapi/oboe/README.md     |  141 +++
+ src/hostapi/oboe/pa_oboe.cpp   | 1783 ++++++++++++++++++++++++++++++++
+ src/os/unix/pa_unix_hostapis.c |    6 +
+ 9 files changed, 2172 insertions(+), 3 deletions(-)
+ create mode 100644 cmake/modules/FindOboe.cmake
+ create mode 100644 include/pa_oboe.h
+ create mode 100644 src/hostapi/oboe/README.md
+ create mode 100644 src/hostapi/oboe/pa_oboe.cpp
+
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index 6d4bf46..ee0fe2c 100644
+index b2043aa..94d3de3 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -298,8 +298,26 @@ elseif(UNIX)
+@@ -280,8 +280,26 @@ elseif(UNIX)
    )
    target_include_directories(portaudio PRIVATE src/os/unix)
    target_link_libraries(portaudio PRIVATE m)
@@ -15,7 +36,7 @@ index 6d4bf46..ee0fe2c 100644
 +    set(PKGCONFIG_LDFLAGS_PRIVATE "${PKGCONFIG_LDFLAGS_PUBLIC} -lm -lpthread")
 +    set(PKGCONFIG_CFLAGS "${PKGCONFIG_CFLAGS} -pthread")
 +  endif()
-+  
++
 +  # Oboe only works on Android, which has a Unix kernel.
 +  find_package(Oboe)
 +  cmake_dependent_option(PA_USE_OBOE "Enable support for Oboe" ON OBOE_FOUND OFF)
@@ -268,7 +289,7 @@ index 0000000..8ed5ad3
 +
 +#endif //PA_OBOE_H
 diff --git a/include/portaudio.h b/include/portaudio.h
-index b8878cc..f8d7766 100644
+index 1bffc4a..c58b71c 100644
 --- a/include/portaudio.h
 +++ b/include/portaudio.h
 @@ -292,7 +292,8 @@ typedef enum PaHostApiTypeId
@@ -282,7 +303,7 @@ index b8878cc..f8d7766 100644
  
  
 diff --git a/src/common/pa_hostapi.h b/src/common/pa_hostapi.h
-index c716fa7..1979274 100644
+index 07465ed..b960812 100644
 --- a/src/common/pa_hostapi.h
 +++ b/src/common/pa_hostapi.h
 @@ -160,6 +160,13 @@ are defaulted to 1.
@@ -2237,10 +2258,10 @@ index 0000000..62355a6
 +    info->version = 1;
 +}
 diff --git a/src/os/unix/pa_unix_hostapis.c b/src/os/unix/pa_unix_hostapis.c
-index 1fc022f..08539c2 100644
+index 218ec3e..8cc862e 100644
 --- a/src/os/unix/pa_unix_hostapis.c
 +++ b/src/os/unix/pa_unix_hostapis.c
-@@ -54,6 +54,8 @@ PaError PaSGI_Initialize( PaUtilHostApiRepresentation **hostApi, PaHostApiIndex
+@@ -53,6 +53,8 @@ PaError PaAsiHpi_Initialize( PaUtilHostApiRepresentation **hostApi, PaHostApiInd
  PaError PaMacCore_Initialize( PaUtilHostApiRepresentation **hostApi, PaHostApiIndex index );
  PaError PaIosCore_Initialize( PaUtilHostApiRepresentation **hostApi, PaHostApiIndex index );
  PaError PaSkeleton_Initialize( PaUtilHostApiRepresentation **hostApi, PaHostApiIndex index );
@@ -2249,16 +2270,17 @@ index 1fc022f..08539c2 100644
  
  /** Note that on Linux, ALSA is placed before OSS so that the former is preferred over the latter.
   */
-@@ -111,7 +113,11 @@ PaUtilHostApiInitializer *paHostApiInitializers[] =
+@@ -113,6 +115,10 @@ PaUtilHostApiInitializer *paHostApiInitializers[] =
+         PaIosCore_Initialize,
  #endif
  
- #if PA_USE_PULSEAUDIO
--        PaPulseAudio_Initialize,
-+                PaPulseAudio_Initialize,
-+#endif
-+
 +#if PA_USE_OBOE
-+                PaOboe_Initialize,
- #endif
- 
++        PaOboe_Initialize,
++#endif
++        
  #if PA_USE_SKELETON
+         PaSkeleton_Initialize,
+ #endif
+-- 
+2.43.0
+

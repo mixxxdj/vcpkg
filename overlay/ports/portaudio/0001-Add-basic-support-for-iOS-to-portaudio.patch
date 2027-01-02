@@ -1,4 +1,4 @@
-From a7d5277e396614149add738cc5bdd83a7080056b Mon Sep 17 00:00:00 2001
+From 7f8ff0a585a35e1bdc3ce8fac519ccaecad39ac2 Mon Sep 17 00:00:00 2001
 From: Hans Petter Selasky <hps@selasky.org>
 Date: Sun, 14 Jul 2019 10:21:29 +0200
 Subject: [PATCH 1/3] Add basic support for iOS to portaudio.
@@ -59,13 +59,13 @@ index 0000000..e4e0386
 + */
 +
 +/*
-+ * The text above constitutes the entire PortAudio license; however, 
++ * The text above constitutes the entire PortAudio license; however,
 + * the PortAudio community also makes the following non-binding requests:
 + *
 + * Any person wishing to distribute modifications to the Software is
 + * requested to send the modifications to the original developer so that
-+ * they can be incorporated into the canonical version. It is also 
-+ * requested that these non-binding requests be included along with the 
++ * they can be incorporated into the canonical version. It is also
++ * requested that these non-binding requests be included along with the
 + * license above.
 + */
 +
@@ -89,13 +89,13 @@ index 0000000..e4e0386
 +
 +#endif	/* PA_IOS_CORE_H */
 diff --git a/src/common/pa_hostapi.h b/src/common/pa_hostapi.h
-index 4ac3ab6..18301c2 100644
+index e25164e..07465ed 100644
 --- a/src/common/pa_hostapi.h
 +++ b/src/common/pa_hostapi.h
 @@ -146,6 +146,13 @@ are defaulted to 1.
  #define PA_USE_COREAUDIO 1
  #endif
- 
+
 +#ifndef PA_USE_COREAUDIO_IOS
 +#define PA_USE_COREAUDIO_IOS 0
 +#elif (PA_USE_COREAUDIO_IOS != 0) && (PA_USE_COREAUDIO_IOS != 1)
@@ -1546,7 +1546,7 @@ new file mode 100644
 index 0000000..236dccc
 --- /dev/null
 +++ b/src/hostapi/coreaudio_ios/pa_ios_core_blocking.c
-@@ -0,0 +1,637 @@
+@@ -0,0 +1,636 @@
 +/*
 + * Implementation of the PortAudio API for Apple AUHAL
 + *
@@ -1564,7 +1564,7 @@ index 0000000..236dccc
 + * Olivier Tristan for feedback and testing
 + * Glenn Zelniker and Z-Systems engineering for sponsoring the Blocking I/O
 + * interface.
-+ * 
++ *
 + *
 + * Based on the Open Source API proposed by Ross Bencina
 + * Copyright (c) 1999-2002 Ross Bencina, Phil Burk
@@ -1590,13 +1590,13 @@ index 0000000..236dccc
 + */
 +
 +/*
-+ * The text above constitutes the entire PortAudio license; however, 
++ * The text above constitutes the entire PortAudio license; however,
 + * the PortAudio community also makes the following non-binding requests:
 + *
 + * Any person wishing to distribute modifications to the Software is
 + * requested to send the modifications to the original developer so that
-+ * they can be incorporated into the canonical version. It is also 
-+ * requested that these non-binding requests be included along with the 
++ * they can be incorporated into the canonical version. It is also
++ * requested that these non-binding requests be included along with the
 + * license above.
 + */
 +
@@ -2183,7 +2183,6 @@ index 0000000..236dccc
 +
 +    return PaUtil_GetRingBufferWriteAvailable( &blio->outputRingBuffer );
 +}
-+
 diff --git a/src/hostapi/coreaudio_ios/pa_ios_core_blocking.h b/src/hostapi/coreaudio_ios/pa_ios_core_blocking.h
 new file mode 100644
 index 0000000..6afb590
@@ -2207,7 +2206,7 @@ index 0000000..6afb590
 + * Olivier Tristan for feedback and testing
 + * Glenn Zelniker and Z-Systems engineering for sponsoring the Blocking I/O
 + * interface.
-+ * 
++ *
 + *
 + * Based on the Open Source API proposed by Ross Bencina
 + * Copyright (c) 1999-2002 Ross Bencina, Phil Burk
@@ -2233,13 +2232,13 @@ index 0000000..6afb590
 + */
 +
 +/*
-+ * The text above constitutes the entire PortAudio license; however, 
++ * The text above constitutes the entire PortAudio license; however,
 + * the PortAudio community also makes the following non-binding requests:
 + *
 + * Any person wishing to distribute modifications to the Software is
 + * requested to send the modifications to the original developer so that
-+ * they can be incorporated into the canonical version. It is also 
-+ * requested that these non-binding requests be included along with the 
++ * they can be incorporated into the canonical version. It is also
++ * requested that these non-binding requests be included along with the
 + * license above.
 + */
 +
@@ -2347,7 +2346,7 @@ index 0000000..58f4660
 + * Olivier Tristan for feedback and testing
 + * Glenn Zelniker and Z-Systems engineering for sponsoring the Blocking I/O
 + * interface.
-+ * 
++ *
 + *
 + * Based on the Open Source API proposed by Ross Bencina
 + * Copyright (c) 1999-2002 Ross Bencina, Phil Burk
@@ -2373,13 +2372,13 @@ index 0000000..58f4660
 + */
 +
 +/*
-+ * The text above constitutes the entire PortAudio license; however, 
++ * The text above constitutes the entire PortAudio license; however,
 + * the PortAudio community also makes the following non-binding requests:
 + *
 + * Any person wishing to distribute modifications to the Software is
 + * requested to send the modifications to the original developer so that
-+ * they can be incorporated into the canonical version. It is also 
-+ * requested that these non-binding requests be included along with the 
++ * they can be incorporated into the canonical version. It is also
++ * requested that these non-binding requests be included along with the
 + * license above.
 + */
 +
@@ -2486,7 +2485,7 @@ index 0000000..58f4660
 +    double sampleRate;
 +    PaIosCoreDeviceProperties  inputProperties;
 +    PaIosCoreDeviceProperties  outputProperties;
-+    
++
 +    /* data updated by main thread and notifications, protected by timingInformationMutex */
 +    int timingInformationMutexIsInitialized;
 +    pthread_mutex_t timingInformationMutex;
@@ -2495,7 +2494,7 @@ index 0000000..58f4660
 +    Float64 timestampOffsetCombined;
 +    Float64 timestampOffsetInputDevice;
 +    Float64 timestampOffsetOutputDevice;
-+	
++
 +    /* Offsets in seconds to be applied to Apple timestamps to convert them to PA timestamps.
 +     * While the io proc is active, the following values are only accessed and manipulated by the ioproc */
 +    Float64 timestampOffsetCombined_ioProcCopy;
@@ -2759,7 +2758,7 @@ index 0000000..0dd624f
 + * Olivier Tristan for feedback and testing
 + * Glenn Zelniker and Z-Systems engineering for sponsoring the Blocking I/O
 + * interface.
-+ * 
++ *
 + *
 + * Based on the Open Source API proposed by Ross Bencina
 + * Copyright (c) 1999-2002 Ross Bencina, Phil Burk
@@ -2785,13 +2784,13 @@ index 0000000..0dd624f
 + */
 +
 +/*
-+ * The text above constitutes the entire PortAudio license; however, 
++ * The text above constitutes the entire PortAudio license; however,
 + * the PortAudio community also makes the following non-binding requests:
 + *
 + * Any person wishing to distribute modifications to the Software is
 + * requested to send the modifications to the original developer so that
-+ * they can be incorporated into the canonical version. It is also 
-+ * requested that these non-binding requests be included along with the 
++ * they can be incorporated into the canonical version. It is also
++ * requested that these non-binding requests be included along with the
 + * license above.
 + */
 +
@@ -2820,7 +2819,7 @@ index 0000000..0dd624f
 +#define MAX(a, b)  (((a)<(b))?(b):(a))
 +#endif
 +
-+#define ERR(ios_error) PaIosCore_SetError(ios_error, __LINE__, 1 ) 
++#define ERR(ios_error) PaIosCore_SetError(ios_error, __LINE__, 1 )
 +#define WARNING(ios_error) PaIosCore_SetError(ios_error, __LINE__, 0 )
 +
 +
@@ -2866,28 +2865,28 @@ index 0000000..0dd624f
 +
 +#endif /* PA_IOS_CORE_UTILITIES_H__*/
 diff --git a/src/os/unix/pa_unix_hostapis.c b/src/os/unix/pa_unix_hostapis.c
-index 85fefb2..74b7ade 100644
+index 2011e8c..218ec3e 100644
 --- a/src/os/unix/pa_unix_hostapis.c
 +++ b/src/os/unix/pa_unix_hostapis.c
-@@ -51,6 +51,7 @@ PaError PaSGI_Initialize( PaUtilHostApiRepresentation **hostApi, PaHostApiIndex
+@@ -51,6 +51,7 @@ PaError PaAudioIO_Initialize( PaUtilHostApiRepresentation **hostApi, PaHostApiIn
  /* Linux AudioScience HPI */
  PaError PaAsiHpi_Initialize( PaUtilHostApiRepresentation **hostApi, PaHostApiIndex index );
  PaError PaMacCore_Initialize( PaUtilHostApiRepresentation **hostApi, PaHostApiIndex index );
 +PaError PaIosCore_Initialize( PaUtilHostApiRepresentation **hostApi, PaHostApiIndex index );
  PaError PaSkeleton_Initialize( PaUtilHostApiRepresentation **hostApi, PaHostApiIndex index );
- 
+
  /** Note that on Linux, ALSA is placed before OSS so that the former is preferred over the latter.
-@@ -100,6 +101,10 @@ PaUtilHostApiInitializer *paHostApiInitializers[] =
-         PaMacCore_Initialize,
+@@ -108,6 +109,10 @@ PaUtilHostApiInitializer *paHostApiInitializers[] =
+         PaPulseAudio_Initialize,
  #endif
- 
+
 +#if PA_USE_COREAUDIO_IOS
 +        PaIosCore_Initialize,
 +#endif
 +
- #if PA_USE_PULSEAUDIO
-         PaPulseAudio_Initialize,
+ #if PA_USE_SKELETON
+         PaSkeleton_Initialize,
  #endif
--- 
+--
 2.43.0
 

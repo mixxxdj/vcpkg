@@ -1,5 +1,6 @@
-From c5ea7a7458d74dd1aebceab6d4a5a6f533c6f8ba Mon Sep 17 00:00:00 2001
-Date: Mon, 29 Jan 2024 01:48:56 +0100
+From 04d3b69c851694abc98b9c42aea70b7002427279 Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?Daniel=20Sch=C3=BCrmann?= <daschuer@mixxx.org>
+Date: Sun, 20 Dec 2026 21:43:02 +0100
 Subject: [PATCH 2/3] Update CMakeLists with iOS implementation
 
 ---
@@ -7,10 +8,10 @@ Subject: [PATCH 2/3] Update CMakeLists with iOS implementation
  1 file changed, 25 insertions(+), 10 deletions(-)
 
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index 3d81062..218ba7c 100644
+index de3ccf9..b2043aa 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -267,14 +267,25 @@ elseif(UNIX)
+@@ -285,14 +285,25 @@ elseif(UNIX)
  
    if(APPLE)
      set(CMAKE_MACOSX_RPATH 1)
@@ -44,7 +45,7 @@ index 3d81062..218ba7c 100644
      target_include_directories(portaudio PRIVATE src/hostapi/coreaudio)
      set(PORTAUDIO_PUBLIC_HEADERS "${PORTAUDIO_PUBLIC_HEADERS}" include/pa_mac_core.h)
  
-@@ -290,8 +301,12 @@ elseif(UNIX)
+@@ -304,8 +315,12 @@ elseif(UNIX)
          -Wl,-framework,CoreFoundation
          -Wl,-framework,CoreServices
      )
